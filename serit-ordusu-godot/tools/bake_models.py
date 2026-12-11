@@ -245,16 +245,18 @@ if __name__ == '__main__':
     CROWD, LEG = 1500, 150
     var = {}
     for k, sk in {'a': None, 'b': hexc(0xd9a272), 'c': hexc(0xa86d48)}.items():
-        rc = {'Character_Main': BLUE, 'Pants': NAVY}
+        # the grey shoulder pads and helmet band in gold, so nothing on the squad is plain grey
+        rc = {'Character_Main': BLUE, 'Pants': NAVY, 'Grey': hexc(0xf6b81c)}
         if sk is not None:
             rc['Skin'] = sk
         var[k] = (rc, CROWD, LEG)
     # the bought super soldier is big on screen: keep the whole model
-    var['gold'] = ({'Character_Main': hexc(0xf6b81c), 'Pants': NAVY}, None, None)
+    var['gold'] = ({'Character_Main': hexc(0xf6b81c), 'Pants': NAVY, 'Grey': BLUE}, None, None)
     g, sm = character('Character_Soldier', var)
-    ev = {'a': ({'Enemy_Red': hexc(0xe5483f)}, CROWD, LEG),
-          'b': ({'Enemy_Red': hexc(0xd43c34), 'Skin': hexc(0xd9a272)}, CROWD, LEG),
-          'boss': ({'Enemy_Red': hexc(0xe5483f)}, None, None)}
+    EG = hexc(0x8e2a25)
+    ev = {'a': ({'Enemy_Red': hexc(0xe5483f), 'Grey': EG}, CROWD, LEG),
+          'b': ({'Enemy_Red': hexc(0xd43c34), 'Skin': hexc(0xd9a272), 'Grey': EG}, CROWD, LEG),
+          'boss': ({'Enemy_Red': hexc(0xe5483f), 'Grey': EG}, None, None)}
     ge, em = character('Character_Enemy', ev)
     # toy colours like the game's weapon icons: blue body, navy details, yellow trim, red grip
     TOY = {'Grey': hexc(0x2f6fe8), 'Grey2': hexc(0x2459c4), 'DarkGrey': hexc(0x1d2b4f), 'Black': hexc(0x1d2b4f),
