@@ -157,15 +157,31 @@ func pill(child: Control, pad: int = 14) -> PanelContainer:
 	return p
 
 
+## the drawn game icons (made from the ChatGPT pictures by tools/make_icons.py)
+var _icons := {}
+
+
+func ico(name: String) -> Texture2D:
+	if not _icons.has(name):
+		_icons[name] = load("res://assets/icons/game/%s.png" % name)
+	return _icons[name]
+
+
+func draw_ico(c: Control, name: String, r: Rect2) -> void:
+	var t := ico(name)
+	if t == null:
+		return
+	# keep the picture's shape inside the box
+	var k := minf(r.size.x / t.get_width(), r.size.y / t.get_height())
+	var sz := Vector2(t.get_width(), t.get_height()) * k
+	c.draw_texture_rect(t, Rect2(r.position + (r.size - sz) / 2.0, sz), false)
+
+
 func coin_icon(size: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(size, size)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.draw.connect(func():
-		var r := size / 2.0
-		c.draw_circle(Vector2(r, r + size * 0.05), r * 0.92, GOLD_D, true, -1.0, true)
-		c.draw_circle(Vector2(r, r - size * 0.05), r * 0.92, GOLD, true, -1.0, true)
-		c.draw_arc(Vector2(r, r - size * 0.05), r * 0.55, 0.0, TAU, 24, Color("#fff2c2"), size * 0.09, true))
+	c.draw.connect(func(): draw_ico(c, "coin", Rect2(0, 0, size, size)))
 	return c
 
 
@@ -470,86 +486,23 @@ func _draw_pause(c: Control) -> void:
 
 
 func _draw_gear(c: Control) -> void:
-	var o := Vector2(21, 21)
-	var pts := PackedVector2Array()
-	for i in range(48):
-		var a := TAU * i / 48.0
-		var r := 11.5 if (i / 3) % 2 == 0 else 8.6
-		pts.append(o + Vector2(cos(a), sin(a)) * r)
-	c.draw_colored_polygon(pts, INK)
-	c.draw_circle(o, 4.2, PAPER, true, -1.0, true)
+	draw_ico(c, "gear", Rect2(4, 4, 34, 34))
 
 
 func _draw_shop(c: Control) -> void:
-	# a little shop stall: striped awning over a counter
-	c.draw_style_box(sbox(Color("#ffe3a6"), 5, false), Rect2(9, 20, 34, 26))
-	c.draw_style_box(sbox(Color("#c97a2c"), 3, false), Rect2(9, 38, 34, 8))
-	for i in range(5):
-		var col := RED if i % 2 == 0 else PAPER
-		var x := 5.0 + i * 8.4
-		c.draw_colored_polygon(PackedVector2Array([Vector2(x, 10), Vector2(x + 8.4, 10), Vector2(x + 8.4, 20), Vector2(x, 20)]), col)
-		c.draw_circle(Vector2(x + 4.2, 20), 4.2, col, true, -1.0, true)
-	c.draw_style_box(sbox(Color("#c94037"), 2, false), Rect2(4, 7, 44, 4))
-	c.draw_circle(Vector2(26, 31), 4.5, GOLD, true, -1.0, true)
+	draw_ico(c, "shop", Rect2(Vector2.ZERO, c.size))
 
 
-## shop and unit icons
 func draw_item(c: Control, id: String) -> void:
-	var w := c.size.x
 	c.draw_style_box(sbox(SOFT, 12, false), Rect2(Vector2.ZERO, c.size))
-	var k := w / 56.0
-	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(k, k))
-	match id:
-		"noads":
-			c.draw_style_box(sbox(INK, 4, false), Rect2(12, 16, 32, 22))
-			c.draw_string(f_disp, Vector2(17, 33), "AD", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PAPER)
-			c.draw_line(Vector2(9, 44), Vector2(47, 10), RED, 4.0, true)
-		"super":
-			c.draw_circle(Vector2(26, 20), 8, Color("#f1c39b"), true, -1.0, true)
-			c.draw_colored_polygon(PackedVector2Array([Vector2(16, 18), Vector2(36, 18), Vector2(34, 11), Vector2(26, 8), Vector2(18, 11)]), GOLD)
-			c.draw_style_box(sbox(BLUE, 4, false), Rect2(15, 28, 22, 18))
-			c.draw_style_box(sbox(Color("#4a5160"), 3, false), Rect2(28, 32, 22, 8))
-			c.draw_style_box(sbox(Color("#2c313c"), 2, false), Rect2(46, 33, 6, 6))
-		"tank":
-			c.draw_style_box(sbox(Color("#343945"), 5, false), Rect2(8, 34, 40, 10))
-			c.draw_style_box(sbox(BLUE, 4, false), Rect2(11, 25, 34, 11))
-			c.draw_circle(Vector2(26, 25), 8, BLUE_D, true, -1.0, true)
-			c.draw_style_box(sbox(Color("#343945"), 2, false), Rect2(30, 21, 20, 4))
-		"heli":
-			c.draw_style_box(sbox(BLUE, 9, false), Rect2(12, 22, 24, 16))
-			c.draw_style_box(sbox(BLUE_D, 2, false), Rect2(32, 27, 18, 4))
-			c.draw_style_box(sbox(Color("#bfe6ff"), 6, false), Rect2(14, 24, 9, 8))
-			c.draw_style_box(sbox(INK, 1, false), Rect2(6, 16, 40, 3))
-			c.draw_style_box(sbox(INK, 1, false), Rect2(23, 18, 3, 5))
-			c.draw_style_box(sbox(INK, 1, false), Rect2(12, 42, 24, 2))
-	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var n := id if id == "noads" else "unit_" + id
+	draw_ico(c, n, Rect2(Vector2(3, 3), c.size - Vector2(6, 6)))
 
 
-## the weapon card: tier colour tile with a white gun silhouette, as in the web version
 func _draw_wpn() -> void:
 	var c := wpn_icon
 	c.draw_style_box(sbox(wpn_col, 7, false), Rect2(1, 1, 62, 30))
-	var s := sbox(Color.WHITE, 2, false)
-	var f := func(x: float, y: float, w: float, h: float):
-		c.draw_style_box(s, Rect2(x / 2.0, (y + 4.0) / 2.0, w / 2.0, h / 2.0))
-	match wpn_id:
-		"pistol":
-			f.call(38, 20, 52, 12); f.call(44, 28, 12, 20)
-		"smg":
-			f.call(26, 20, 66, 13); f.call(90, 23, 14, 7); f.call(54, 30, 9, 20); f.call(38, 30, 9, 15); f.call(12, 22, 16, 9)
-		"shotgun":
-			f.call(40, 18, 76, 7); f.call(66, 24, 26, 9); f.call(28, 18, 22, 14); f.call(8, 22, 24, 12)
-		"rifle":
-			f.call(28, 20, 60, 13); f.call(86, 23, 26, 6); f.call(58, 30, 9, 17); f.call(40, 30, 9, 15); f.call(8, 21, 22, 12); f.call(50, 13, 18, 6)
-		"sniper":
-			f.call(64, 22, 56, 5); f.call(30, 19, 40, 12); f.call(34, 10, 32, 8); f.call(6, 21, 26, 13); f.call(42, 28, 9, 15)
-		"minigun":
-			f.call(54, 16, 62, 16); f.call(28, 12, 30, 24); f.call(36, 34, 20, 12)
-		"rocket":
-			f.call(10, 17, 92, 16); f.call(38, 30, 8, 16); f.call(66, 30, 8, 16)
-			c.draw_colored_polygon(PackedVector2Array([Vector2(50, 12.5), Vector2(61, 16.5), Vector2(50, 20.5)]), Color.WHITE)
-		"plasma":
-			f.call(24, 16, 64, 18); f.call(86, 21, 24, 9); f.call(42, 31, 9, 15)
+	draw_ico(c, wpn_id, Rect2(3, 1, 58, 30))
 
 
 # ---------- panels ----------
@@ -789,25 +742,7 @@ func _build_panels() -> void:
 
 
 func _draw_up(c: Control, k: String) -> void:
-	if k == "army":
-		c.draw_circle(Vector2(20, 24), 10, Color("#f1c39b"), true, -1.0, true)
-		var pts := PackedVector2Array()
-		for i in range(13):
-			var a := PI + PI * i / 12.0
-			pts.append(Vector2(20 + cos(a) * 11.5, 22 + sin(a) * 11.5))
-		c.draw_colored_polygon(pts, BLUE)
-		c.draw_style_box(sbox(BLUE_D, 2, false), Rect2(6.5, 20, 27, 4.6))
-		c.draw_circle(Vector2(16.4, 28.2), 1.7, INK, true, -1.0, true)
-		c.draw_circle(Vector2(23.6, 28.2), 1.7, INK, true, -1.0, true)
-	elif k == "rate":
-		c.draw_colored_polygon(PackedVector2Array([Vector2(23.5, 4), Vector2(9.5, 23), Vector2(19, 23), Vector2(16, 36), Vector2(31, 16), Vector2(21.5, 16)]), Color("#ff8a2a"))
-	else:
-		for y in [31.0, 26.0, 21.0, 16.0]:
-			c.draw_set_transform(Vector2(20, y), 0.0, Vector2(1.0, 0.42))
-			c.draw_circle(Vector2.ZERO, 13, GOLD_D, true, -1.0, true)
-			c.draw_set_transform(Vector2(20, y - 3), 0.0, Vector2(1.0, 0.42))
-			c.draw_circle(Vector2.ZERO, 13, GOLD, true, -1.0, true)
-		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_ico(c, {"army": "army", "rate": "power", "inc": "income"}.get(k, "army"), Rect2(Vector2.ZERO, c.size))
 
 
 # ---------- called by the game ----------

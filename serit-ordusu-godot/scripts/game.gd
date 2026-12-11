@@ -24,7 +24,10 @@ const MAXP := 260
 const MAXF := 80
 const BH := 1.5
 const CW := 1.7
-const HIP := 0.42
+const HIP := 0.464
+# where a soldier's hands hold the gun (from tools/bake_models.py)
+const GUN_O := Vector3(0.103, 0.738, -0.575)
+const GUN_S := 0.46
 const AIMX := 3.05
 const WORLD := 520.0
 const Z0 := 20.0
@@ -35,8 +38,8 @@ const BOSS_KINDS := ["tank", "heli", "super", "ship"]
 const BOSS_NAME := {"tank": "Tank", "heli": "Helikopter", "super": "Süper asker", "ship": "Gemi"}
 const BOSS_SUB := {"tank": "Kırmızı halkadan kaç", "heli": "Roket halkalarından kaç", "super": "Mermi yağmurundan kaç", "ship": "Top atışlarından kaç"}
 const BOSS_WIN := {"tank": "Tank yok edildi!", "heli": "Helikopter düştü!", "super": "Süper asker yenildi!", "ship": "Gemi battı!"}
-const BOSS_HW := {"tank": 2.1, "heli": 2.3, "super": 1.7, "ship": 3.2}
-const BOSS_FRONT := {"tank": 2.6, "heli": 1.6, "super": 1.2, "ship": 8.2}
+const BOSS_HW := {"tank": 2.1, "heli": 2.3, "super": 1.7, "ship": 2.6}
+const BOSS_FRONT := {"tank": 2.3, "heli": 1.6, "super": 1.2, "ship": 8.2}
 const BOSS_HP := {"tank": 1.0, "heli": 0.85, "super": 0.75, "ship": 1.25}
 ## the bought units' rounds: minigun bullets, tank shells, rockets
 const ALLY_W := [{"c": 0xffd27a, "bs": 1.15, "pierce": false, "splash": false},
@@ -80,6 +83,7 @@ var mat_bullet: StandardMaterial3D
 var mat_debris: StandardMaterial3D
 var glow_tex: ImageTexture
 var w_mesh := []
+var som_cache := {}
 var crate_mesh: ArrayMesh
 var band_mesh: ArrayMesh
 var stripe_mesh: BoxMesh
@@ -608,34 +612,47 @@ func _gun(id: String) -> ArrayMesh:
 	return g.build()
 
 
-## a simple toy trooper: round body, round head, team helmet, dot eyes; body and legs apart so legs can swing
-func _soldier(uni: int, belt: int, helm: int, brim: int, skin: int, angry: bool) -> ArrayMesh:
-	var g = MeshB.new()
-	g.box(0.42, 0.42, 0.3, uni, Vector3(0, 0.64, 0))
-	g.box(0.44, 0.07, 0.32, belt, Vector3(0, 0.47, 0))
-	g.sph(0.2, skin, Vector3(0, 1.0, 0), 14, 7)
-	g.sph(0.03, 0x243047, Vector3(-0.072, 1.0, -0.188), 6, 3)
-	g.sph(0.03, 0x243047, Vector3(0.072, 1.0, -0.188), 6, 3)
-	if angry:
-		g.box(0.09, 0.024, 0.03, 0x243047, Vector3(-0.075, 1.055, -0.18), Vector3(0, 0, -0.4))
-		g.box(0.09, 0.024, 0.03, 0x243047, Vector3(0.075, 1.055, -0.18), Vector3(0, 0, 0.4))
-	g.hemi(0.245, helm, Vector3(0, 1.04, 0.01), 14, Vector3(1, 0.9, 1.04))
-	g.cyl(0.262, 0.045, brim, Vector3(0, 1.04, 0.01), Vector3.ZERO, 14)
-	# arms reach forward to hold the gun
-	g.caps(0.07, 0.42, uni, Vector3(0.22, 0.68, -0.14), Vector3(-1.2, 0, 0.15), 8)
-	g.caps(0.07, 0.48, uni, Vector3(-0.15, 0.66, -0.22), Vector3(-1.3, 0, -0.6), 8)
-	g.sph(0.062, brim, Vector3(0.12, 0.6, -0.31), 8, 4)
-	g.sph(0.062, brim, Vector3(0.0, 0.63, -0.45), 8, 4)
-	g.shade_y(0.36, 0.98, 0.8)
-	return g.build()
-
-
-func _leg(x: float, pants: int, boot: int) -> ArrayMesh:
-	var g = MeshB.new()
-	g.caps(0.09, 0.36, pants, Vector3(x, 0.29, 0), Vector3.ZERO, 8)
-	g.box(0.16, 0.12, 0.25, boot, Vector3(x, 0.07, -0.03))
-	g.shade_y(0.0, 0.46, 0.75)
-	return g.build()
+## loads a mesh file made by tools/bake_models.py (Quaternius CC0 models, posed and slimmed down);
+## returns part name -> ArrayMesh
+func som(name: String) -> Dictionary:
+	if som_cache.has(name):
+		return som_cache[name]
+	var out := {}
+	var f := FileAccess.open("res://assets/baked/%s.bin" % name, FileAccess.READ)
+	if f == null or f.get_32() != 0x314d4f53:
+		push_error("model missing: " + name)
+		som_cache[name] = out
+		return out
+	var n := f.get_32()
+	for _k in range(n):
+		var pn := f.get_buffer(f.get_8()).get_string_from_utf8()
+		var nv := f.get_32()
+		var ni := f.get_32()
+		var pf := f.get_buffer(nv * 12).to_float32_array()
+		var nf := f.get_buffer(nv * 12).to_float32_array()
+		var cb := f.get_buffer(nv * 4)
+		var idx := f.get_buffer(ni * 4).to_int32_array()
+		var pv := PackedVector3Array()
+		var nvv := PackedVector3Array()
+		var cv := PackedColorArray()
+		pv.resize(nv)
+		nvv.resize(nv)
+		cv.resize(nv)
+		for i in range(nv):
+			pv[i] = Vector3(pf[i * 3], pf[i * 3 + 1], pf[i * 3 + 2])
+			nvv[i] = Vector3(nf[i * 3], nf[i * 3 + 1], nf[i * 3 + 2])
+			cv[i] = Color8(cb[i * 4], cb[i * 4 + 1], cb[i * 4 + 2])
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = pv
+		arr[Mesh.ARRAY_NORMAL] = nvv
+		arr[Mesh.ARRAY_COLOR] = cv
+		arr[Mesh.ARRAY_INDEX] = idx
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out[pn] = m
+	som_cache[name] = out
+	return out
 
 
 func _kit() -> void:
@@ -652,8 +669,9 @@ func _kit() -> void:
 	mat_bullet.vertex_color_use_as_albedo = true
 	mat_bullet.vertex_color_is_srgb = true
 	mat_debris = vmat(0.7)
+	var qg := som("guns")
 	for w in W:
-		w_mesh.append(_gun(w["id"]))
+		w_mesh.append(qg[w["id"]] if qg.has(w["id"]) else _gun(w["id"]))
 	var c = MeshB.new()
 	c.box(CW, BH, CW, 0xdc9a5a, Vector3(0, BH / 2.0, 0))
 	c.shade_y(0.0, BH, 0.82)
@@ -848,17 +866,18 @@ func _static_mm(mesh: Mesh, xfs: Array, parent: Node = null) -> void:
 
 # ---------- instanced crowds, bullets and effects ----------
 func _crowds() -> void:
-	var skins := [0xf1c39b, 0xd9a272, 0xa86d48]
-	for sk_ in skins:
-		mm_sb.append(new_mm(_soldier(0x3478f6, 0x2459c4, 0x1f50b8, 0x183f8f, sk_, false), mat_body, MAXS / 3 + 2, false))
-	mm_sl = new_mm(_leg(-0.11, 0x2b3f78, 0x2a3142), mat_body, MAXS, false)
-	mm_sr = new_mm(_leg(0.11, 0x2b3f78, 0x2a3142), mat_body, MAXS, false)
+	for v in ["a", "b", "c"]:
+		mm_sb.append(new_mm(som("character_soldier_" + v)["body"], mat_body, MAXS / 3 + 2, false))
+	var sq := som("character_soldier_a")
+	mm_sl = new_mm(sq["leg_a"], mat_body, MAXS, false)
+	mm_sr = new_mm(sq["leg_b"], mat_body, MAXS, false)
 	for i in range(W.size()):
 		mm_sg.append(new_mm(w_mesh[i], mat_gun, MAXS, false))
-	for sk_ in [0xf1c39b, 0xd9a272]:
-		mm_eb.append(new_mm(_soldier(0xe5483f, 0xb3322b, 0x3a3f4b, 0x2d313b, sk_, true), mat_body, MAXE / 2 + 2, false))
-	mm_el = new_mm(_leg(-0.11, 0x6a2a2a, 0x2a2d35), mat_body, MAXE, false)
-	mm_er = new_mm(_leg(0.11, 0x6a2a2a, 0x2a2d35), mat_body, MAXE, false)
+	for v in ["a", "b"]:
+		mm_eb.append(new_mm(som("character_enemy_" + v)["body"], mat_body, MAXE / 2 + 2, false))
+	var eq := som("character_enemy_a")
+	mm_el = new_mm(eq["leg_a"], mat_body, MAXE, false)
+	mm_er = new_mm(eq["leg_b"], mat_body, MAXE, false)
 	mm_eg = new_mm(w_mesh[3], mat_gun, MAXE, false)
 	var q := QuadMesh.new()
 	q.size = Vector2(0.75, 0.75)
@@ -2025,7 +2044,7 @@ func draw_frame(dt: float) -> void:
 		cnt[vb] += 1
 		put(aL, i * 12, s, x, 0.0, z, 1.0, 0.0, cos(sw), sin(sw), HIP)
 		put(aR, i * 12, s, x, 0.0, z, 1.0, 0.0, cos(-sw), sin(-sw), HIP)
-		put(aG, i * 12, s * 0.46, x + s * 0.1, s * 0.6 + bob, z + s * (-0.34 + 0.07 * k), 1.0, 0.0, 1.0, 0.0, 0.0)
+		put(aG, i * 12, s * GUN_S, x + s * GUN_O.x, s * GUN_O.y + bob, z + s * (GUN_O.z + 0.07 * k), 1.0, 0.0, 1.0, 0.0, 0.0)
 		put(aS, i * 12, s, x, 0.0, z, 1.0, 0.0, 1.0, 0.0, 0.0)
 	for v in range(mm_sb.size()):
 		mm_flush(mm_sb[v], cnt[v])
@@ -2055,7 +2074,7 @@ func draw_frame(dt: float) -> void:
 		ecnt[vb] += 1
 		put(eL, j * 12, s, x, 0.0, z, -1.0, 0.0, cos(sw), sin(sw), HIP)
 		put(eR, j * 12, s, x, 0.0, z, -1.0, 0.0, cos(-sw), sin(-sw), HIP)
-		put(eG, j * 12, s * 0.46, x - s * 0.1, s * 0.6 + bob, z - s * -0.34, -1.0, 0.0, 1.0, 0.0, 0.0)
+		put(eG, j * 12, s * GUN_S, x - s * GUN_O.x, s * GUN_O.y + bob, z - s * GUN_O.z, -1.0, 0.0, 1.0, 0.0, 0.0)
 		put(aS, (ns + j) * 12, s, x, 0.0, z, 1.0, 0.0, 1.0, 0.0, 0.0)
 	for v in range(mm_eb.size()):
 		mm_flush(mm_eb[v], ecnt[v])
@@ -2463,33 +2482,19 @@ func apply_quality() -> void:
 # =====================================================================
 # ---------- bosses and bought units ----------
 func _tank_model(parent: Node3D, mat: Material, blue: bool) -> Dictionary:
-	var RD := 0x3478f6 if blue else 0xe5483f
-	var RK := 0x2459c4 if blue else 0xb3322b
-	var GR := 0x343945
-	var WH := 0x5d6575
+	# Quaternius' toy tank, recoloured per team; the turret is its own part so it can turn
+	var q := som("tank_blue" if blue else "tank_red")
 	var hull := Node3D.new()
 	parent.add_child(hull)
-	var hb = MeshB.new()
-	hb.box(2.5, 0.7, 4.3, RK, Vector3(0, 0.78, 0))
-	hb.box(2.9, 0.46, 3.6, RD, Vector3(0, 1.28, -0.2))
-	for s in [-1.0, 1.0]:
-		hb.box(0.78, 0.82, 4.7, GR, Vector3(s * 1.56, 0.5, 0))
-		for k in range(4):
-			hb.cyl(0.3, 0.2, WH, Vector3(s * 1.98, 0.42, -1.5 + k), Vector3(0, 0, PI / 2), 12)
 	var hm := MeshInstance3D.new()
-	hm.mesh = hb.build()
+	hm.mesh = q["hull"]
 	hm.material_override = mat
 	hull.add_child(hm)
 	var tur := Node3D.new()
 	tur.position = Vector3(0, 1.5, -0.25)
 	hull.add_child(tur)
-	var tb = MeshB.new()
-	tb.cyl(1.05, 0.62, RD, Vector3(0, 0.31, 0), Vector3.ZERO, 16, 1.2)
-	tb.cyl(0.9, 0.18, RK, Vector3(0, 0.7, 0.05), Vector3.ZERO, 16, 1.05)
-	tb.cyl(0.15, 2.9, GR, Vector3(0, 0.38, -2.4), Vector3(PI / 2, 0, 0), 10)
-	tb.cyl(0.22, 0.4, GR, Vector3(0, 0.38, -3.85), Vector3(PI / 2, 0, 0), 10)
 	var tm := MeshInstance3D.new()
-	tm.mesh = tb.build()
+	tm.mesh = q["turret"]
 	tm.material_override = mat
 	tur.add_child(tm)
 	return {"hull": hull, "tur": tur}
@@ -2542,38 +2547,23 @@ func _heli_model(parent: Node3D, mat: Material, blue: bool) -> Dictionary:
 	return {"body": body, "rot": rot, "trot": tr}
 
 
-## a grey warship facing -z, with two gun turrets
+## Quaternius' sailing ship facing -z, with two deck cannons that turn toward the squad
 func _ship_model(parent: Node3D, mat: Material) -> Dictionary:
-	var G := 0x7b8594
-	var GL := 0xc9ced6
-	var K := 0x343945
 	var body := Node3D.new()
 	parent.add_child(body)
-	var h = MeshB.new()
-	h.box(5.0, 1.8, 10.0, G, Vector3(0, 0.3, 0.6))
-	h.box(3.55, 1.8, 3.55, G, Vector3(0, 0.3, -4.4), Vector3(0, PI / 4, 0))
-	h.box(5.06, 0.34, 10.06, 0xe5483f, Vector3(0, -0.45, 0.6))
-	h.box(4.9, 0.12, 9.9, GL, Vector3(0, 1.24, 0.6))
-	h.box(3.0, 1.7, 3.2, 0xdfe3e8, Vector3(0, 2.1, 2.0))
-	h.box(3.04, 0.32, 0.9, 0x243047, Vector3(0, 2.55, 0.6))
-	h.box(2.2, 0.9, 2.0, 0xdfe3e8, Vector3(0, 3.35, 2.2))
-	h.cyl(0.5, 1.5, K, Vector3(0, 3.0, 4.0), Vector3.ZERO, 12, 0.56)
-	h.cyl(0.08, 2.6, K, Vector3(0, 4.9, 2.4), Vector3.ZERO, 6)
-	h.box(1.4, 0.08, 0.08, K, Vector3(0, 5.6, 2.4))
-	h.box(0.5, 0.36, 0.02, 0xe5483f, Vector3(0.3, 6.0, 2.4))
 	var hm := MeshInstance3D.new()
-	hm.mesh = h.build()
+	hm.mesh = som("ship")["hull"]
 	hm.material_override = mat
 	body.add_child(hm)
 	var turs := []
-	for zz in [-2.4, 5.6]:
+	for zz in [-3.9, 3.4]:
 		var t := Node3D.new()
-		t.position = Vector3(0, 1.3, zz)
+		t.position = Vector3(0, 1.45, zz)
 		body.add_child(t)
 		var tb = MeshB.new()
-		tb.cyl(0.85, 0.6, G, Vector3(0, 0.3, 0), Vector3.ZERO, 14, 0.95)
-		tb.cyl(0.13, 2.2, K, Vector3(-0.22, 0.38, -1.3), Vector3(PI / 2, 0, 0), 8)
-		tb.cyl(0.13, 2.2, K, Vector3(0.22, 0.38, -1.3), Vector3(PI / 2, 0, 0), 8)
+		tb.box(0.7, 0.3, 0.8, 0x6b4a2e, Vector3(0, 0.15, 0))
+		tb.cyl(0.17, 1.3, 0x2a2d33, Vector3(0, 0.42, -0.45), Vector3(PI / 2, 0, 0), 10, 0.13)
+		tb.cyl(0.21, 0.2, 0x2a2d33, Vector3(0, 0.42, 0.18), Vector3(PI / 2, 0, 0), 10)
 		var tm := MeshInstance3D.new()
 		tm.mesh = tb.build()
 		tm.material_override = mat
@@ -2584,22 +2574,20 @@ func _ship_model(parent: Node3D, mat: Material) -> Dictionary:
 
 ## a giant soldier with a minigun, built from the same pieces as the crowd
 func _giant_model(parent: Node3D, mat: Material, blue: bool) -> Dictionary:
+	var q := som("character_soldier_gold" if blue else "character_enemy_a")
 	var body := Node3D.new()
 	parent.add_child(body)
 	var bm := MeshInstance3D.new()
-	if blue:
-		bm.mesh = _soldier(0x3478f6, 0x2459c4, 0xf6b81c, 0xd99400, 0xf1c39b, false)
-	else:
-		bm.mesh = _soldier(0xe5483f, 0xb3322b, 0x3a3f4b, 0x2d313b, 0xd9a272, true)
+	bm.mesh = q["body"]
 	bm.material_override = mat
 	body.add_child(bm)
 	var legs := []
-	for x in [-0.11, 0.11]:
+	for pn in ["leg_a", "leg_b"]:
 		var lp := Node3D.new()
 		lp.position = Vector3(0, HIP, 0)
 		body.add_child(lp)
 		var lm := MeshInstance3D.new()
-		lm.mesh = _leg(x, 0x2b3f78 if blue else 0x6a2a2a, 0x2a3142)
+		lm.mesh = q[pn]
 		lm.material_override = mat
 		lm.position = Vector3(0, -HIP, 0)
 		lp.add_child(lm)
@@ -2607,8 +2595,8 @@ func _giant_model(parent: Node3D, mat: Material, blue: bool) -> Dictionary:
 	var gun := MeshInstance3D.new()
 	gun.mesh = w_mesh[5]
 	gun.material_override = mat_gun
-	gun.scale = Vector3.ONE * 0.62
-	gun.position = Vector3(0.12, 0.6, -0.36)
+	gun.scale = Vector3.ONE * 0.56
+	gun.position = GUN_O
 	body.add_child(gun)
 	return {"body": body, "legs": legs, "gun": gun}
 
@@ -2625,7 +2613,7 @@ func make_boss(kind: String, z: float) -> Dictionary:
 	match kind:
 		"tank":
 			var root := Node3D.new()
-			root.scale = Vector3.ONE * 1.2
+			root.scale = Vector3.ONE * 1.45
 			g.add_child(root)
 			d.merge(_tank_model(root, mat, false))
 		"heli":
@@ -2644,7 +2632,7 @@ func make_boss(kind: String, z: float) -> Dictionary:
 			g.add_child(root)
 			d.merge(_ship_model(root, mat))
 			d["root"] = root
-			lby = 9.0
+			lby = 10.6
 		"super":
 			var root := Node3D.new()
 			root.scale = Vector3.ONE * 4.3
@@ -2673,7 +2661,7 @@ func make_ally() -> void:
 	match k:
 		"tank":
 			var root := Node3D.new()
-			root.scale = Vector3.ONE * 0.72
+			root.scale = Vector3.ONE * 0.85
 			g.add_child(root)
 			d.merge(_tank_model(root, mat_body, true))
 			(d["tur"] as Node3D).rotation.y = 0.0
@@ -3017,7 +3005,7 @@ func boss_draw(dt: float) -> void:
 				(legs[0] as Node3D).rotation.x = sw
 				(legs[1] as Node3D).rotation.x = -sw
 				(tank["root"] as Node3D).rotation.y = PI + aim
-				(tank["gun"] as Node3D).position.z = -0.36 + (0.04 * sin(time * 60.0) if int(tank["burst_n"]) > 0 else 0.0)
+				(tank["gun"] as Node3D).position.z = GUN_O.z + (0.04 * sin(time * 60.0) if int(tank["burst_n"]) > 0 else 0.0)
 		var v := maxi(0, int(ceil(float(tank["hp"]))))
 		if v != int(tank["shown"]):
 			tank["shown"] = v

@@ -6,7 +6,7 @@ Eski web sürümü `../serit-ordusu/` klasöründe duruyor ama artık APK'sı de
 ## Neler farklı
 
 - Her asker kendi önüne dümdüz ateş eder ve mermiler gerçek mermi olarak uçar. Sadece tank savaşında atışlar tanka gider.
-- Modeller Blender'dan gelmiyor; askerler, sandıklar ve tank kodda basit şekillerden yapılıyor (`scripts/meshkit.gd`).
+- Askerler, düşmanlar, silahlar, tank ve gemi Quaternius'un ücretsiz (CC0) modelleri; `tools/bake_models.py` bunları telefona uygun hale getirir. Helikopter ve minigun kodla çiziliyor. Ayrıntı: `CREDITS.md`.
 - Bütün askerler, düşmanlar ve mermiler birkaç çizim çağrısıyla çizilir (MultiMesh). Telefon yavaşlarsa oyun 3D çözünürlüğü kendisi düşürür.
 - Kayıt (`user://save.cfg`) yeni: eski uygulamadaki altın ve bölüm buraya taşınmaz.
 

@@ -104,6 +104,14 @@ func _run() -> void:
 	game.S = {"level": 1, "coins": 0, "rate": 0, "army": 0, "inc": 0, "muted": false, "units": [], "unit": "", "quality": "auto"}
 	game.save()
 	game.to_menu()
+	# the baked Quaternius models and the game icons are in the build
+	for nm in ["character_soldier_a", "character_soldier_b", "character_soldier_c", "character_soldier_gold", "character_enemy_a", "character_enemy_b"]:
+		check(game.som(nm).size() == 3, "model %s did not load" % nm)
+	check(game.som("guns").size() == 7, "guns did not load")
+	check(game.som("tank_red").size() == 2 and game.som("tank_blue").size() == 2, "tank did not load")
+	check(game.som("ship").size() == 1, "ship did not load")
+	for ic in ["coin", "gear", "shop", "army", "power", "income", "noads", "unit_super", "unit_tank", "unit_heli", "pistol", "smg", "shotgun", "rifle", "sniper", "minigun", "rocket", "plasma"]:
+		check(game.ui.ico(ic) != null, "icon %s missing" % ic)
 	if shots_dir != "":
 		get_viewport().size = Vector2i(450, 800)
 		for i in range(10):
