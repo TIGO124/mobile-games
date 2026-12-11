@@ -1,0 +1,12 @@
+Toon Shooter Game Kit (Dec 2022) by Quaternius
+https://quaternius.com/packs/toonshootergamekit.html
+
+The downloaded pack contains no license file. The pack page above lists
+its license as:
+
+License:
+CC0 1.0 Universal (CC0 1.0)
+Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Only the glTF files (Characters, Environment, Guns) are included here.
