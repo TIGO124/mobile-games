@@ -605,6 +605,9 @@ func _draw_up(c: Control, k: String) -> void:
 func set_mode(m: String) -> void:
 	mode = m
 	var play := m == "play"
+	if ban_tw:
+		ban_tw.kill()
+	banner.modulate.a = 0.0
 	b_pause.visible = play
 	b_mute.visible = not play
 	logo.visible = m == "menu"

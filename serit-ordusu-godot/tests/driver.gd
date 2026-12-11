@@ -120,7 +120,7 @@ func _run() -> void:
 	game.auto = true
 	game.set_count(140)
 	for k in range(150):
-		game.add_enemy(randf_range(-3.8, 3.8), game.sz - 6.0 - k * 0.15, 1000.0, true)
+		game.add_enemy(randf_range(-3.8, 3.8), game.sz - 22.0 - k * 0.1, 1000000.0, true)
 	game.wpn = game.W[5]
 	game.wpn_i = 5
 	var t0 := Time.get_ticks_usec()

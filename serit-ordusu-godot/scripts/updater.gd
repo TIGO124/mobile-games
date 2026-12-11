@@ -65,8 +65,12 @@ func press() -> void:
 		return
 	if s == "available":
 		download()
-	elif s == "ready" or s == "installing":
+	elif s == "ready":
 		install()
+	elif s == "installing":
+		# the install screen did not open the first time: hand the download to the browser
+		OS.shell_open(str(st.get("url", RELEASES)))
+		_put_state({"state": "browser", "version": st.get("version", ""), "url": st.get("url", RELEASES)})
 	elif s == "browser":
 		OS.shell_open(str(st.get("url", RELEASES)))
 	else:
@@ -190,7 +194,7 @@ func view() -> Array:
 		"ready":
 			return ["Kur", "İndirildi, kurmak için dokun", "green", true]
 		"installing":
-			return ["Kur", "Kurulum ekranında Güncelle'ye dokun. Açılmadıysa tekrar dokun.", "green", true]
+			return ["Kur", "Kurulum ekranında Güncelle'ye dokun. Açılmadıysa buraya tekrar dokun.", "green", true]
 		"browser":
 			return ["Kur", "Tarayıcıda indiriliyor; inince dosyaya dokun", "green", true]
 		"error":
