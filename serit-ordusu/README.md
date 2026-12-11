@@ -1,4 +1,6 @@
-# Şerit Ordusu
+# Şerit Ordusu (eski web sürümü)
+
+> Oyun artık Godot 4 ile yapılıyor: [serit-ordusu-godot](../serit-ordusu-godot). Bu klasör saklanıyor ama APK'sı artık derlenmiyor.
 
 Dikey oynanan 3D kalabalık koşucu-nişancı. Mavi askerleri sağa sola sürükleyip kapıları, sandıkları ve düşman tankını vuruyorsun.
 
