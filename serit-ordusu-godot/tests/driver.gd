@@ -41,7 +41,7 @@ func shot(name: String) -> void:
 
 
 ## play one level on autopilot; returns "win", "lose" or "timeout"
-func play_level(n: int, max_s: float, look: bool) -> String:
+func play_level(n: int, max_s: float, look: bool, run_shot: bool = true) -> String:
 	game.S["level"] = n
 	game.start()
 	game.auto = true
@@ -53,6 +53,8 @@ func play_level(n: int, max_s: float, look: bool) -> String:
 	var t := 0.0
 	var shot_run := false
 	var shot_boss := false
+	var kind: String = game.tank["kind"]
+	check(kind == game.BOSS_KINDS[(n - 1) % 4], "level %d: wrong boss %s" % [n, kind])
 	while t < max_s:
 		steps(3, not look)
 		if look:
@@ -66,12 +68,16 @@ func play_level(n: int, max_s: float, look: bool) -> String:
 				straight_ok = false
 			if game.phase == "boss" and absf(game.usl[i]) > 0.001:
 				aimed = true
-		if look and not shot_run and game.sz < -48.0:
+		# a passed gate stays on screen until the camera is past it
+		for g in game.gates:
+			if g["done"] and float(g["z"]) > game.sz + 0.5 and float(g["z"]) < game.sz + 6.0:
+				check((g["side"][0]["g"] as Node3D).visible and (g["pole"] as Node3D).visible, "level %d: a gate vanished right after it was passed" % n)
+		if look and run_shot and not shot_run and game.sz < -48.0:
 			shot_run = true
 			await shot("2_kosu_l%d" % n)
 		if look and not shot_boss and game.phase == "boss" and game.nu > 20:
 			shot_boss = true
-			await shot("3_tank_l%d" % n)
+			await shot("3_boss_%d_%s" % [n, kind])
 		elif look:
 			await get_tree().process_frame
 		if game.mode == "win" or game.mode == "lose":
@@ -83,7 +89,7 @@ func play_level(n: int, max_s: float, look: bool) -> String:
 		if not b["alive"]:
 			crates_broken += 1
 	var res: String = game.mode if (game.mode == "win" or game.mode == "lose") else "timeout"
-	print("level %d: %s after %.1fs, soldiers %d, kills %d, weapon %s, gates %d, crates broken %d, most bullets %d, aimed at tank %s" % [n, res, t, game.ns, game.kills, game.wpn["n"], gates_seen, crates_broken, fired, aimed])
+	print("level %d (%s): %s after %.1fs, soldiers %d, kills %d, weapon %s, gates %d, crates broken %d, most bullets %d, aimed at tank %s" % [n, kind, res, t, game.ns, game.kills, game.wpn["n"], gates_seen, crates_broken, fired, aimed])
 	check(straight_ok, "level %d: a bullet left the straight line before the tank fight" % n)
 	check(fired > 0, "level %d: no bullets were fired" % n)
 	check(res != "timeout", "level %d: did not end in %ds" % [n, int(max_s)])
@@ -100,14 +106,51 @@ func _run() -> void:
 			game.draw_frame(0.1)
 			await get_tree().process_frame
 		await shot("1_menu")
+		game.ui.open_side("settings")
+		await shot("1b_ayarlar")
+		game.ui.open_side("shop")
+		await shot("1c_magaza")
+		game.ui.open_side("menu")
 	# level 1 must be winnable by the autopilot
 	var r := await play_level(1, 150.0, shots_dir != "")
 	check(r == "win", "level 1: autopilot did not win (" + r + ")")
 	if shots_dir != "":
 		await get_tree().create_timer(0.8).timeout
 		await shot("4_kazandi")
-	for n in [2, 3, 5, 8]:
+	for n in [2, 3, 4]:
+		await play_level(n, 170.0, shots_dir != "", false)
+	for n in [5, 6, 7, 8]:
 		await play_level(n, 170.0, false)
+	# the shop: units are bought with coins, kept, and the picked one joins the next round
+	game.to_menu()
+	game.S["coins"] = 5000
+	for u in ["super", "tank", "heli"]:
+		var c0: int = game.S["coins"]
+		game._shop(u)
+		check(u in game.S["units"] and game.S["unit"] == u and int(game.S["coins"]) == c0 - int(game.UNIT_PRICE[u]), "shop: buying " + u + " did not work")
+		game.S["level"] = 5
+		game.start()
+		game.auto = true
+		check(not game.ally.is_empty() and game.ally["kind"] == u, "shop: " + u + " did not join the round")
+		var mine := 0
+		for k in range(150):
+			steps(3, shots_dir == "")
+			if shots_dir != "":
+				game.draw_frame(0.1)
+				await get_tree().process_frame
+			for i in range(game.nu):
+				if game.uc[i] >= game.W.size():
+					mine += 1
+			if k == 70:
+				await shot("6_birim_" + u)
+			if game.mode != "play":
+				break
+		print("unit %s: %d of its rounds seen" % [u, mine])
+		check(mine > 0, "shop: " + u + " never fired")
+	game._shop("heli")
+	check(game.S["unit"] == "", "shop: tapping the picked unit should put it away")
+	game._shop("tank")
+	check(game.S["unit"] == "tank" and int(game.S["coins"]) == 5000 - 2800, "shop: picking an owned unit cost coins")
 	# the upgrade buttons spend coins and save
 	game.to_menu()
 	game.S["coins"] = 500

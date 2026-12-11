@@ -11,6 +11,17 @@ signal next_pressed
 signal mute_pressed
 signal pause_pressed
 signal update_pressed
+signal shop_buy(id: String)
+signal sound_toggled
+signal quality_set(q: String)
+signal side_opened(id: String)
+
+## the shop: units that join the squad, plus a no-ads slot kept for later
+const SHOP := [
+	{"id": "noads", "n": "Reklamsız", "d": "Oyunda şu an reklam yok. Reklam gelirse bunu açarsın.", "p": -1},
+	{"id": "super", "n": "Süper asker", "d": "Minigunlı dev asker. Önüne mermi yağdırır.", "p": 300},
+	{"id": "tank", "n": "Tank", "d": "Ekibin arkasından top atar, alan hasarı verir.", "p": 900},
+	{"id": "heli", "n": "Helikopter", "d": "Havadan roket atar, tel ve mayına takılmaz.", "p": 1600}]
 
 const INK := Color("#243047")
 const BLUE := Color("#3478f6")
@@ -58,6 +69,16 @@ var b_upd: Button
 var l_upd: Label
 var l_wrew: Label
 var l_lrew: Label
+var l_wtitle: Label
+var b_gear: Button
+var b_shop: Button
+var b_newver: Button
+var shop_rows := {}
+var l_shop_coin: Label
+var b_sound: Button
+var q_btns := {}
+var l_ver: Label
+var l_unit: Label
 var mode := "menu"
 var top_in := 10.0
 var bot_in := 12.0
@@ -273,6 +294,61 @@ func _build_hud() -> void:
 		b.offset_bottom = top_in + 88
 	b_mute.pressed.connect(func(): mute_pressed.emit())
 	b_pause.pressed.connect(func(): pause_pressed.emit())
+	b_mute.visible = false
+
+	# main menu: settings at the top right, the shop at the left middle
+	b_gear = round_button(_draw_gear)
+	root.add_child(b_gear)
+	b_gear.anchor_left = 1.0
+	b_gear.anchor_right = 1.0
+	b_gear.offset_left = -54
+	b_gear.offset_right = -12
+	b_gear.offset_top = top_in - 2
+	b_gear.offset_bottom = top_in + 40
+	b_gear.pressed.connect(func(): open_side("settings"))
+	b_newver = button("Yeni sürüm var", "green", 15, 34)
+	root.add_child(b_newver)
+	b_newver.anchor_left = 1.0
+	b_newver.anchor_right = 1.0
+	b_newver.offset_left = -170
+	b_newver.offset_right = -12
+	b_newver.offset_top = top_in + 46
+	b_newver.offset_bottom = top_in + 80
+	b_newver.visible = false
+	b_newver.pressed.connect(func(): open_side("settings"))
+	b_shop = Button.new()
+	b_shop.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+		var sb := sbox(PAPER, 22)
+		if st == "focus":
+			sb.draw_center = false
+			sb.shadow_size = 0
+		if st == "pressed":
+			sb.bg_color = SOFT
+		b_shop.add_theme_stylebox_override(st, sb)
+	root.add_child(b_shop)
+	b_shop.anchor_top = 0.4
+	b_shop.anchor_bottom = 0.4
+	b_shop.offset_left = 12
+	b_shop.offset_right = 96
+	b_shop.offset_top = -44
+	b_shop.offset_bottom = 50
+	var sv := VBoxContainer.new()
+	sv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sv.alignment = BoxContainer.ALIGNMENT_CENTER
+	sv.add_theme_constant_override("separation", 0)
+	b_shop.add_child(sv)
+	sv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var si := Control.new()
+	si.custom_minimum_size = Vector2(52, 52)
+	si.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	si.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	si.draw.connect(_draw_shop.bind(si))
+	sv.add_child(si)
+	var sl := lab("Mağaza", f_disp, 16)
+	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sv.add_child(sl)
+	b_shop.pressed.connect(func(): open_side("shop"))
 
 	wpn_box = PanelContainer.new()
 	var ws := sbox(PAPER, 16)
@@ -391,6 +467,62 @@ func _draw_pause(c: Control) -> void:
 	var s := sbox(INK, 2, false)
 	c.draw_style_box(s, Rect2(15, 13, 4.5, 16))
 	c.draw_style_box(s, Rect2(23, 13, 4.5, 16))
+
+
+func _draw_gear(c: Control) -> void:
+	var o := Vector2(21, 21)
+	var pts := PackedVector2Array()
+	for i in range(48):
+		var a := TAU * i / 48.0
+		var r := 11.5 if (i / 3) % 2 == 0 else 8.6
+		pts.append(o + Vector2(cos(a), sin(a)) * r)
+	c.draw_colored_polygon(pts, INK)
+	c.draw_circle(o, 4.2, PAPER, true, -1.0, true)
+
+
+func _draw_shop(c: Control) -> void:
+	# a little shop stall: striped awning over a counter
+	c.draw_style_box(sbox(Color("#ffe3a6"), 5, false), Rect2(9, 20, 34, 26))
+	c.draw_style_box(sbox(Color("#c97a2c"), 3, false), Rect2(9, 38, 34, 8))
+	for i in range(5):
+		var col := RED if i % 2 == 0 else PAPER
+		var x := 5.0 + i * 8.4
+		c.draw_colored_polygon(PackedVector2Array([Vector2(x, 10), Vector2(x + 8.4, 10), Vector2(x + 8.4, 20), Vector2(x, 20)]), col)
+		c.draw_circle(Vector2(x + 4.2, 20), 4.2, col, true, -1.0, true)
+	c.draw_style_box(sbox(Color("#c94037"), 2, false), Rect2(4, 7, 44, 4))
+	c.draw_circle(Vector2(26, 31), 4.5, GOLD, true, -1.0, true)
+
+
+## shop and unit icons
+func draw_item(c: Control, id: String) -> void:
+	var w := c.size.x
+	c.draw_style_box(sbox(SOFT, 12, false), Rect2(Vector2.ZERO, c.size))
+	var k := w / 56.0
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2(k, k))
+	match id:
+		"noads":
+			c.draw_style_box(sbox(INK, 4, false), Rect2(12, 16, 32, 22))
+			c.draw_string(f_disp, Vector2(17, 33), "AD", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PAPER)
+			c.draw_line(Vector2(9, 44), Vector2(47, 10), RED, 4.0, true)
+		"super":
+			c.draw_circle(Vector2(26, 20), 8, Color("#f1c39b"), true, -1.0, true)
+			c.draw_colored_polygon(PackedVector2Array([Vector2(16, 18), Vector2(36, 18), Vector2(34, 11), Vector2(26, 8), Vector2(18, 11)]), GOLD)
+			c.draw_style_box(sbox(BLUE, 4, false), Rect2(15, 28, 22, 18))
+			c.draw_style_box(sbox(Color("#4a5160"), 3, false), Rect2(28, 32, 22, 8))
+			c.draw_style_box(sbox(Color("#2c313c"), 2, false), Rect2(46, 33, 6, 6))
+		"tank":
+			c.draw_style_box(sbox(Color("#343945"), 5, false), Rect2(8, 34, 40, 10))
+			c.draw_style_box(sbox(BLUE, 4, false), Rect2(11, 25, 34, 11))
+			c.draw_circle(Vector2(26, 25), 8, BLUE_D, true, -1.0, true)
+			c.draw_style_box(sbox(Color("#343945"), 2, false), Rect2(30, 21, 20, 4))
+		"heli":
+			c.draw_style_box(sbox(BLUE, 9, false), Rect2(12, 22, 24, 16))
+			c.draw_style_box(sbox(BLUE_D, 2, false), Rect2(32, 27, 18, 4))
+			c.draw_style_box(sbox(Color("#bfe6ff"), 6, false), Rect2(14, 24, 9, 8))
+			c.draw_style_box(sbox(INK, 1, false), Rect2(6, 16, 40, 3))
+			c.draw_style_box(sbox(INK, 1, false), Rect2(23, 18, 3, 5))
+			c.draw_style_box(sbox(INK, 1, false), Rect2(12, 42, 24, 2))
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## the weapon card: tier colour tile with a white gun silhouette, as in the web version
@@ -520,9 +652,39 @@ func _build_panels() -> void:
 		var k: String = u[0]
 		b.pressed.connect(func(): upgrade_pressed.emit(k))
 		ups[k] = {"b": b, "val": val, "price": price}
+	l_unit = lab("", f_body, 14, MUTE)
+	l_unit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l_unit.visible = false
+	m.add_child(l_unit)
 	var bs := button("Oyna")
 	bs.pressed.connect(func(): start_pressed.emit())
 	m.add_child(bs)
+
+	# settings: sound, picture quality, update, version
+	var st := panel("settings")
+	st.add_child(lab("Ayarlar", f_disp, 32))
+	var r_s := HBoxContainer.new()
+	r_s.add_theme_constant_override("separation", 10)
+	var ls := lab("Ses", f_bold, 18)
+	ls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r_s.add_child(ls)
+	b_sound = button("Açık", "blue", 18, 42)
+	b_sound.custom_minimum_size = Vector2(110, 42)
+	b_sound.pressed.connect(func(): sound_toggled.emit())
+	r_s.add_child(b_sound)
+	st.add_child(r_s)
+	var lq := lab("Görüntü", f_bold, 18)
+	st.add_child(lq)
+	var r_q := HBoxContainer.new()
+	r_q.add_theme_constant_override("separation", 8)
+	for q in [["auto", "Otomatik"], ["high", "Yüksek"], ["low", "Akıcı"]]:
+		var qb := button(q[1], "ghost", 17, 40)
+		qb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var qk: String = q[0]
+		qb.pressed.connect(func(): quality_set.emit(qk))
+		r_q.add_child(qb)
+		q_btns[qk] = qb
+	st.add_child(r_q)
 	var ur := HBoxContainer.new()
 	ur.add_theme_constant_override("separation", 10)
 	b_upd = button("Güncelle", "ghost", 18, 42)
@@ -534,7 +696,54 @@ func _build_panels() -> void:
 	l_upd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l_upd.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ur.add_child(l_upd)
-	m.add_child(ur)
+	st.add_child(ur)
+	l_ver = lab("", f_body, 12, MUTE)
+	st.add_child(l_ver)
+	var bc := button("Kapat")
+	bc.pressed.connect(func(): open_side("menu"))
+	st.add_child(bc)
+
+	# shop: one row per item
+	var sh := panel("shop")
+	var shh := HBoxContainer.new()
+	var lt := lab("Mağaza", f_disp, 32)
+	lt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shh.add_child(lt)
+	shh.add_child(coin_icon(22))
+	l_shop_coin = lab("0", f_disp, 22)
+	shh.add_child(l_shop_coin)
+	sh.add_child(shh)
+	var note := lab("Seçtiğin birim her oyunda ekibine katılır.", f_body, 13, MUTE)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sh.add_child(note)
+	for it in SHOP:
+		var row2 := HBoxContainer.new()
+		row2.add_theme_constant_override("separation", 10)
+		var ic2 := Control.new()
+		ic2.custom_minimum_size = Vector2(56, 56)
+		ic2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ic2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var iid: String = it["id"]
+		ic2.draw.connect(func(): draw_item(ic2, iid))
+		row2.add_child(ic2)
+		var tv := VBoxContainer.new()
+		tv.add_theme_constant_override("separation", 0)
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.add_child(lab(it["n"], f_disp, 19))
+		var dl := lab(it["d"], f_body, 12, MUTE)
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tv.add_child(dl)
+		row2.add_child(tv)
+		var bb2 := button("", "gold", 17, 42)
+		bb2.custom_minimum_size = Vector2(104, 42)
+		bb2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bb2.pressed.connect(func(): shop_buy.emit(iid))
+		row2.add_child(bb2)
+		sh.add_child(row2)
+		shop_rows[iid] = bb2
+	var bc2 := button("Kapat")
+	bc2.pressed.connect(func(): open_side("menu"))
+	sh.add_child(bc2)
 
 	# pause
 	var p := panel("pause")
@@ -556,7 +765,8 @@ func _build_panels() -> void:
 
 	# win
 	var w := panel("win")
-	w.add_child(lab("Tank yok edildi!", f_disp, 36))
+	l_wtitle = lab("Tank yok edildi!", f_disp, 34)
+	w.add_child(l_wtitle)
 	var rw := reward_row()
 	w.add_child(rw[0])
 	l_wrew = rw[1]
@@ -609,8 +819,11 @@ func set_mode(m: String) -> void:
 		ban_tw.kill()
 	banner.modulate.a = 0.0
 	b_pause.visible = play
-	b_mute.visible = not play
 	logo.visible = m == "menu"
+	b_gear.visible = m == "menu"
+	b_shop.visible = m == "menu"
+	if m != "menu":
+		b_newver.visible = false
 	(l_lvl.get_parent() as Control).visible = m != "menu"
 	prog.visible = m != "menu"
 	if not play:
@@ -734,3 +947,64 @@ func set_update(text_btn: String, msg: String, kind: String, enabled: bool) -> v
 	b_upd.disabled = not enabled
 	b_upd.modulate.a = 1.0 if enabled else 0.6
 	l_upd.text = msg
+
+
+func open_side(id: String) -> void:
+	show_panel(id)
+	b_shop.visible = id == "menu"
+	logo.visible = id == "menu" or id == "settings"
+	b_gear.visible = id == "menu"
+	side_opened.emit(id)
+
+
+func current_panel() -> String:
+	for k in panels:
+		if (panels[k] as Control).visible:
+			return k
+	return ""
+
+
+func set_win_title(t: String) -> void:
+	l_wtitle.text = t
+
+
+func set_unit_line(t: String) -> void:
+	l_unit.text = t
+	l_unit.visible = t != ""
+
+
+func set_new_version(on: bool) -> void:
+	b_newver.visible = on and mode == "menu" and current_panel() == "menu"
+
+
+func set_version(t: String) -> void:
+	l_ver.text = t
+
+
+func set_settings(sound_on: bool, q: String) -> void:
+	b_sound.text = "Açık" if sound_on else "Kapalı"
+	style_button(b_sound, "blue" if sound_on else "ghost")
+	for k in q_btns:
+		style_button(q_btns[k], "blue" if k == q else "ghost")
+
+
+## state per item: "soon", "buy" (with price), "cant" (price, not enough coins), "owned", "picked"
+func set_shop(coins: int, states: Dictionary) -> void:
+	l_shop_coin.text = str(coins)
+	for it in SHOP:
+		var b: Button = shop_rows[it["id"]]
+		var st: String = states.get(it["id"], "soon")
+		b.disabled = st == "soon"
+		match st:
+			"soon":
+				b.text = "Yakında"
+				style_button(b, "ghost")
+			"buy", "cant":
+				b.text = str(it["p"]) + " altın"
+				style_button(b, "gold" if st == "buy" else "ghost")
+			"owned":
+				b.text = "Seç"
+				style_button(b, "blue")
+			"picked":
+				b.text = "Seçili"
+				style_button(b, "green")
