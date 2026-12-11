@@ -10,7 +10,7 @@ const page_url = pathToFileURL(path.join(here, '..', 'www', 'index.html')).href;
 const out = path.join(here, 'out');
 fs.mkdirSync(out, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const problems = [];
+const problems = [], notes = [];
 
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
 
@@ -61,7 +61,8 @@ async function run(name, withApp) {
   const z0 = await page.evaluate(() => window.__so.st.sz);
   await sleep(20000);
   const st = await page.evaluate(() => window.__so.st);
-  console.log(name, JSON.stringify(st), JSON.stringify(await page.evaluate(() => window.__so.q || null)));
+  const info = `${name}: ${JSON.stringify(st)} quality ${JSON.stringify(await page.evaluate(() => window.__so.q || null))}`;
+  console.log(info); notes.push(info);
   if (!(st.sz < z0 - 5) && st.mode === 'play') problems.push(`${name}: squad did not move (sz ${z0} -> ${st.sz})`);
   await page.screenshot({ path: path.join(out, `${name}-play.png`) });
 
@@ -78,8 +79,13 @@ async function run(name, withApp) {
 try {
   await run('browser', false);
   await run('app', true);
+} catch (e) {
+  problems.push('test crashed: ' + (e && e.stack || e));
 } finally {
   await browser.close();
 }
-if (problems.length) { console.error('Problems:\n' + problems.join('\n')); process.exit(1); }
+// ::error:: and ::notice:: lines show up as annotations on the GitHub check, so problems are readable without the log
+const ann = (kind, t) => console.log(`::${kind}::${String(t).replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A').slice(0, 900)}`);
+for (const n of notes) ann('notice', n);
+if (problems.length) { for (const p of problems.slice(0, 20)) ann('error', p); process.exit(1); }
 console.log('Smoke test passed');
