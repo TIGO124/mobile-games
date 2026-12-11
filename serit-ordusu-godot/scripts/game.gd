@@ -10,13 +10,18 @@ const Levels := preload("res://scripts/levels.gd")
 const UIScript := preload("res://scripts/ui.gd")
 const SynthScript := preload("res://scripts/synth.gd")
 const UpdaterScript := preload("res://scripts/updater.gd")
+const BillingScript := preload("res://scripts/billing.gd")
 
 # ---------- constants ----------
 const V := 5.8
 const HALF := 4.2
 const LANE := 2.75
 const RANGE := 26.0
-const BSPD := 44.0
+const BSPD := 27.0
+# fewer, stronger bullets: each gun fires FIRE_K as often and each bullet does 1/FIRE_K the damage,
+# so damage per second stays exactly the same but the player can follow the rounds
+const FIRE_K := 0.32
+const GUNNERS := 24
 const MAXS := 140
 const MAXE := 160
 const MAXBUL := 640
@@ -46,8 +51,9 @@ const BOSS_HP := {"tank": 1.0, "heli": 0.85, "super": 0.75, "ship": 1.25}
 const ALLY_W := [{"c": 0xffd27a, "bs": 1.15, "pierce": false, "splash": false},
 	{"c": 0xffa040, "bs": 2.6, "pierce": false, "splash": true},
 	{"c": 0xff6a2a, "bs": 2.0, "pierce": false, "splash": true}]
-const UNIT_NAME := {"super": "Süper asker", "tank": "Tank", "heli": "Helikopter"}
-const UNIT_PRICE := {"super": 300, "tank": 900, "heli": 1600}
+const UNIT_NAME := {"super": "Süper asker", "heli": "Helikopter", "tank": "Tank"}
+## coin prices, kept alongside the Google Play prices for now
+const UNIT_PRICE := {"super": 300, "heli": 900, "tank": 1600}
 
 ## name, damage, shots/sec, pellets, spread, pierce, splash, tier, bullet colour
 const W := [
@@ -63,7 +69,7 @@ const TIERC := [0xb8c2cc, 0x5cc96b, 0x4aa8ff, 0x4aa8ff, 0x9b6bff, 0x9b6bff, 0xf6
 const SKY := Color("#c9dae7")
 
 # ---------- save ----------
-var S := {"level": 1, "coins": 0, "rate": 0, "army": 0, "inc": 0, "muted": false, "units": [], "unit": "", "quality": "auto"}
+var S := {"level": 1, "coins": 0, "rate": 0, "army": 0, "inc": 0, "muted": false, "units": [], "unit": "", "quality": "auto", "noads": false}
 
 # ---------- nodes ----------
 var cam: Camera3D
@@ -71,6 +77,7 @@ var sun: DirectionalLight3D
 var lvl: Node3D
 var ui
 var snd
+var pay
 var upd
 var levels = Levels.new()
 var font_disp: Font
@@ -286,12 +293,12 @@ func _ready() -> void:
 		w_pierce.append(w.get("pierce", false))
 		w_splash.append(w.get("splash", false))
 		w_col.append(hexc(w["c"]).lerp(Color.WHITE, 0.45))
-		w_bs.append(2.2 if w.get("splash", false) else (1.4 if w.get("pierce", false) else 1.1))
+		w_bs.append(2.6 if w.get("splash", false) else (1.8 if w.get("pierce", false) else 1.5))
 	for w in ALLY_W:
 		w_pierce.append(w["pierce"])
 		w_splash.append(w["splash"])
 		w_col.append(hexc(w["c"]).lerp(Color.WHITE, 0.3))
-		w_bs.append(w["bs"])
+		w_bs.append(float(w["bs"]) * 1.3)
 
 	_world()
 	_kit()
@@ -322,6 +329,14 @@ func _ready() -> void:
 		upd.press())
 	upd.changed.connect(func(_s): _upd_view())
 	ui.shop_buy.connect(_shop)
+	ui.shop_pay.connect(_shop_pay)
+	pay = BillingScript.new()
+	add_child(pay)
+	pay.owned.connect(_paid)
+	pay.note.connect(func(t): ui.set_shop_note(t))
+	pay.prices_changed.connect(func():
+		if ui.current_panel() == "shop":
+			_shop_view())
 	ui.side_opened.connect(_side_opened)
 	ui.sound_toggled.connect(func():
 		_toggle_mute()
@@ -363,6 +378,7 @@ func _clean() -> void:
 	for k in ["coins", "rate", "army", "inc"]:
 		S[k] = maxi(0, int(S[k]))
 	S["muted"] = bool(S["muted"])
+	S["noads"] = bool(S["noads"])
 	var us := []
 	if S["units"] is Array:
 		for u in S["units"]:
@@ -1640,10 +1656,10 @@ func step(dt: float) -> void:
 						nx = bx + (lb if dx < 0.0 else -lb)
 					ox[i] = nx - sx
 
-	# firing: up to 36 gunners, each bullet carries the share of the rest.
+	# firing: up to GUNNERS gunners, each bullet carries the share of the rest.
 	# every soldier fires straight ahead from where it stands; only at the tank do the shots fly to it
 	if live and tank["alive"]:
-		var sh := mini(ns, 36)
+		var sh := mini(ns, GUNNERS)
 		var share := float(ns) / sh
 		var wi := wpn_i
 		var boss := phase == "boss"
@@ -1653,8 +1669,8 @@ func step(dt: float) -> void:
 		var wr: float = wpn["r"]
 		var wp: int = wpn["p"]
 		var wsp: float = wpn["s"]
-		var dmg: float = float(wpn["d"]) * dmg_mul * share
-		fire_acc = minf(fire_acc + sh * wr * dt, 40.0)
+		var dmg: float = float(wpn["d"]) * dmg_mul * share / FIRE_K
+		fire_acc = minf(fire_acc + sh * wr * FIRE_K * dt, 40.0)
 		while fire_acc >= 1.0:
 			fire_acc -= 1.0
 			var i := rr_i % ns
@@ -2432,8 +2448,40 @@ func _shop_view() -> void:
 			st[k] = "picked" if S["unit"] == k else "owned"
 		else:
 			st[k] = "buy" if int(S["coins"]) >= int(UNIT_PRICE[k]) else "cant"
-	st["noads"] = "soon"
-	ui.set_shop(int(S["coins"]), st)
+	st["noads"] = "done" if bool(S["noads"]) else "pay"
+	ui.set_shop(int(S["coins"]), st, pay.price)
+
+
+## the green price button: real money through Google Play, or pick an owned unit
+func _shop_pay(id: String) -> void:
+	if id in S["units"]:
+		_shop(id)
+		return
+	snd.play("ui")
+	pay.buy(id)
+
+
+## Google Play says this item is paid for (a new purchase or a restore)
+func _paid(id: String) -> void:
+	if id == "noads":
+		if bool(S["noads"]):
+			return
+		S["noads"] = true
+	elif id in UNIT_PRICE:
+		if id in S["units"]:
+			return
+		S["units"].append(id)
+		if mode == "menu":
+			S["unit"] = id
+		snd.play("coin")
+	else:
+		return
+	save()
+	if mode == "menu":
+		setup_level(int(S["level"]))
+		render_menu()
+	if ui.current_panel() == "shop":
+		_shop_view()
 
 
 func _shop(id: String) -> void:
@@ -2575,7 +2623,7 @@ func _ship_model(parent: Node3D, mat: Material) -> Dictionary:
 
 ## a giant soldier with a minigun, built from the same pieces as the crowd
 func _giant_model(parent: Node3D, mat: Material, blue: bool) -> Dictionary:
-	var q := som("character_soldier_gold" if blue else "character_enemy_a")
+	var q := som("character_soldier_gold" if blue else "character_enemy_boss")
 	var body := Node3D.new()
 	parent.add_child(body)
 	var bm := MeshInstance3D.new()
@@ -2727,7 +2775,9 @@ func ally_step(dt: float, live: bool) -> void:
 	var y0 := 0.72
 	var x0 := ax
 	if k == "super":
-		ally["fire_t"] = 1.0 / 14.0
+		# the super soldier's minigun: 5 heavy rounds a second, same damage as 14 light ones
+		ally["fire_t"] = 1.0 / 5.0
+		dmg *= 14.0 / 5.0
 		x0 = ax + 0.25
 		az -= 1.2
 	elif k == "tank":

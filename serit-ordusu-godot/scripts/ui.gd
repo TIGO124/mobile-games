@@ -12,16 +12,18 @@ signal mute_pressed
 signal pause_pressed
 signal update_pressed
 signal shop_buy(id: String)
+signal shop_pay(id: String)
 signal sound_toggled
 signal quality_set(q: String)
 signal side_opened(id: String)
 
-## the shop: units that join the squad, plus a no-ads slot kept for later
+## the shop, in the order the player asked for. "tl" is the Google Play price,
+## "p" the coin price kept while real payments are not live (-1: no coin price)
 const SHOP := [
-	{"id": "noads", "n": "Reklamsız", "d": "Oyunda şu an reklam yok. Reklam gelirse bunu açarsın.", "p": -1},
-	{"id": "super", "n": "Süper asker", "d": "Minigunlı dev asker. Önüne mermi yağdırır.", "p": 300},
-	{"id": "tank", "n": "Tank", "d": "Ekibin arkasından top atar, alan hasarı verir.", "p": 900},
-	{"id": "heli", "n": "Helikopter", "d": "Havadan roket atar, tel ve mayına takılmaz.", "p": 1600}]
+	{"id": "noads", "n": "Reklamsız", "d": "Oyunda reklam çıkmaz.", "p": -1, "tl": "54,99 TL"},
+	{"id": "super", "n": "Süper asker", "d": "Minigunlı dev asker. Önüne mermi yağdırır.", "p": 300, "tl": "149,99 TL"},
+	{"id": "heli", "n": "Helikopter", "d": "Havadan roket atar, tel ve mayına takılmaz.", "p": 900, "tl": "249,99 TL"},
+	{"id": "tank", "n": "Tank", "d": "Ekibin arkasından top atar, alan hasarı verir.", "p": 1600, "tl": "399,49 TL"}]
 
 const INK := Color("#243047")
 const BLUE := Color("#3478f6")
@@ -75,6 +77,7 @@ var b_shop: Button
 var b_newver: Button
 var shop_rows := {}
 var l_shop_coin: Label
+var l_shop_note: Label
 var b_sound: Button
 var q_btns := {}
 var l_ver: Label
@@ -656,44 +659,87 @@ func _build_panels() -> void:
 	bc.pressed.connect(func(): open_side("menu"))
 	st.add_child(bc)
 
-	# shop: one row per item
+	# shop: the whole screen, one card per item
 	var sh := panel("shop")
+	var shp: PanelContainer = panels["shop"]
+	shp.anchor_top = 0.0
+	shp.offset_top = top_in
+	shp.offset_left = 0
+	shp.offset_right = 0
+	shp.offset_bottom = 0
+	shp.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var shs := sbox(PAPER, 0, false)
+	shs.content_margin_left = 16
+	shs.content_margin_right = 16
+	shs.content_margin_top = 10
+	shs.content_margin_bottom = bot_in + 6
+	shp.add_theme_stylebox_override("panel", shs)
+	sh.add_theme_constant_override("separation", 10)
 	var shh := HBoxContainer.new()
-	var lt := lab("Mağaza", f_disp, 32)
+	shh.add_theme_constant_override("separation", 8)
+	var lt := lab("Mağaza", f_disp, 36)
 	lt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	shh.add_child(lt)
-	shh.add_child(coin_icon(22))
-	l_shop_coin = lab("0", f_disp, 22)
+	shh.add_child(coin_icon(24))
+	l_shop_coin = lab("0", f_disp, 24)
 	shh.add_child(l_shop_coin)
 	sh.add_child(shh)
-	var note := lab("Seçtiğin birim her oyunda ekibine katılır.", f_body, 13, MUTE)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sh.add_child(note)
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sh.add_child(sc)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 10)
+	sc.add_child(list)
 	for it in SHOP:
+		var card := PanelContainer.new()
+		var cs := sbox(SOFT, 18, false)
+		cs.content_margin_left = 12
+		cs.content_margin_right = 12
+		cs.content_margin_top = 10
+		cs.content_margin_bottom = 10
+		card.add_theme_stylebox_override("panel", cs)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 8)
+		card.add_child(cv)
 		var row2 := HBoxContainer.new()
-		row2.add_theme_constant_override("separation", 10)
+		row2.add_theme_constant_override("separation", 12)
 		var ic2 := Control.new()
-		ic2.custom_minimum_size = Vector2(56, 56)
+		ic2.custom_minimum_size = Vector2(76, 76)
 		ic2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ic2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var iid: String = it["id"]
 		ic2.draw.connect(func(): draw_item(ic2, iid))
 		row2.add_child(ic2)
 		var tv := VBoxContainer.new()
-		tv.add_theme_constant_override("separation", 0)
+		tv.add_theme_constant_override("separation", 2)
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tv.add_child(lab(it["n"], f_disp, 19))
-		var dl := lab(it["d"], f_body, 12, MUTE)
+		tv.alignment = BoxContainer.ALIGNMENT_CENTER
+		tv.add_child(lab(it["n"], f_disp, 22))
+		var dl := lab(it["d"], f_body, 13, MUTE)
 		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tv.add_child(dl)
 		row2.add_child(tv)
-		var bb2 := button("", "gold", 17, 42)
-		bb2.custom_minimum_size = Vector2(104, 42)
-		bb2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		bb2.pressed.connect(func(): shop_buy.emit(iid))
-		row2.add_child(bb2)
-		sh.add_child(row2)
-		shop_rows[iid] = bb2
+		cv.add_child(row2)
+		var br2 := HBoxContainer.new()
+		br2.add_theme_constant_override("separation", 8)
+		var bpay := button(str(it["tl"]), "green", 19, 46)
+		bpay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bpay.pressed.connect(func(): shop_pay.emit(iid))
+		br2.add_child(bpay)
+		var bcoin := button("", "gold", 17, 46)
+		bcoin.custom_minimum_size = Vector2(128, 46)
+		bcoin.pressed.connect(func(): shop_buy.emit(iid))
+		bcoin.visible = int(it["p"]) > 0
+		br2.add_child(bcoin)
+		cv.add_child(br2)
+		list.add_child(card)
+		shop_rows[iid] = {"pay": bpay, "coin": bcoin}
+	l_shop_note = lab("Ödemeler Google Play üzerinden yapılır.", f_body, 13, MUTE)
+	l_shop_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l_shop_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sh.add_child(l_shop_note)
 	var bc2 := button("Kapat")
 	bc2.pressed.connect(func(): open_side("menu"))
 	sh.add_child(bc2)
@@ -923,23 +969,35 @@ func set_settings(sound_on: bool, q: String) -> void:
 		style_button(q_btns[k], "blue" if k == q else "ghost")
 
 
-## state per item: "soon", "buy" (with price), "cant" (price, not enough coins), "owned", "picked"
-func set_shop(coins: int, states: Dictionary) -> void:
+## state per item: "pay" (not owned, no coin price), "buy"/"cant" (not owned,
+## coin price affordable or not), "owned", "picked", "done" (no-ads bought).
+## prices: shop id -> price text from Google Play
+func set_shop(coins: int, states: Dictionary, prices: Dictionary = {}) -> void:
 	l_shop_coin.text = str(coins)
 	for it in SHOP:
-		var b: Button = shop_rows[it["id"]]
-		var st: String = states.get(it["id"], "soon")
-		b.disabled = st == "soon"
+		var r: Dictionary = shop_rows[it["id"]]
+		var bp: Button = r["pay"]
+		var bc: Button = r["coin"]
+		var st: String = states.get(it["id"], "pay")
+		bp.disabled = false
+		bc.visible = int(it["p"]) > 0 and st in ["buy", "cant"]
 		match st:
-			"soon":
-				b.text = "Yakında"
-				style_button(b, "ghost")
-			"buy", "cant":
-				b.text = str(it["p"]) + " altın"
-				style_button(b, "gold" if st == "buy" else "ghost")
+			"pay", "buy", "cant":
+				bp.text = str(prices.get(it["id"], it["tl"]))
+				style_button(bp, "green")
+				bc.text = str(it["p"]) + " altın"
+				style_button(bc, "gold" if st == "buy" else "ghost")
 			"owned":
-				b.text = "Seç"
-				style_button(b, "blue")
+				bp.text = "Seç"
+				style_button(bp, "blue")
 			"picked":
-				b.text = "Seçili"
-				style_button(b, "green")
+				bp.text = "Seçili"
+				style_button(bp, "green")
+			"done":
+				bp.text = "Alındı"
+				style_button(bp, "ghost")
+				bp.disabled = true
+
+
+func set_shop_note(t: String) -> void:
+	l_shop_note.text = t

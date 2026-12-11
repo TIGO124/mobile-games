@@ -105,7 +105,7 @@ func _run() -> void:
 	game.save()
 	game.to_menu()
 	# the baked Quaternius models and the game icons are in the build
-	for nm in ["character_soldier_a", "character_soldier_b", "character_soldier_c", "character_soldier_gold", "character_enemy_a", "character_enemy_b"]:
+	for nm in ["character_soldier_a", "character_soldier_b", "character_soldier_c", "character_soldier_gold", "character_enemy_a", "character_enemy_b", "character_enemy_boss"]:
 		check(game.som(nm).size() == 3, "model %s did not load" % nm)
 	check(game.som("guns").size() == 7, "guns did not load")
 	check(game.som("tank_red").size() == 2 and game.som("tank_blue").size() == 2, "tank did not load")
@@ -194,6 +194,31 @@ func _run() -> void:
 	print("PERF step %.2f ms, draw %.2f ms with %d soldiers, %d enemies, %d bullets" % [us / 1000.0, dus / 1000.0, game.ns, game.ne, most_b])
 	if shots_dir != "":
 		await shot("5_kalabalik")
+	# the shop: order, real-money buttons, and what a Google Play purchase grants
+	game.to_menu()
+	var order := []
+	for it in game.ui.SHOP:
+		order.append(it["id"])
+	check(order == ["noads", "super", "heli", "tank"], "shop order is " + str(order))
+	check(game.ui.SHOP[3]["tl"] == "399,49 TL" and game.ui.SHOP[2]["tl"] == "249,99 TL", "shop: wrong TL price")
+	game.S["units"] = []
+	game.S["unit"] = ""
+	game.S["noads"] = false
+	game._shop_pay("tank")
+	check(not ("tank" in game.S["units"]), "shop: a real-money button gave the unit without Google Play")
+	check(game.ui.l_shop_note.text.contains("Google Play"), "shop: no note when Google Play is missing")
+	game._paid("tank")
+	check("tank" in game.S["units"] and game.S["unit"] == "tank", "shop: a Google Play purchase did not give the tank")
+	game._paid("noads")
+	check(bool(game.S["noads"]), "shop: no-ads purchase not kept")
+	game._shop_view()
+	check((game.ui.shop_rows["noads"]["pay"] as Button).disabled, "shop: no-ads still for sale after buying")
+	if shots_dir != "":
+		get_viewport().size = Vector2i(450, 800)
+		game.ui.open_side("shop")
+		await shot("1d_magaza_alindi")
+		game.ui.open_side("menu")
+		await gallery()
 	game.to_menu()
 	if fails.is_empty():
 		print("TEST PASS")
@@ -201,3 +226,75 @@ func _run() -> void:
 	else:
 		print("TEST FAIL count ", fails.size())
 		get_tree().quit(1)
+
+
+## close-up pictures of the baked models at phone resolution, to catch broken meshes
+func gallery() -> void:
+	get_viewport().size = Vector2i(1080, 1920)
+	var g := Node3D.new()
+	g.position = Vector3(0, -300, 0)
+	game.add_child(g)
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	g.add_child(cam)
+	cam.current = true
+	var mat = game.vmat(0.8)
+	var row := []
+	for nm in ["character_soldier_a", "character_soldier_b", "character_soldier_c", "character_enemy_a", "character_enemy_b"]:
+		var q: Dictionary = game.som(nm)
+		var n := Node3D.new()
+		for pn in q:
+			var mi := MeshInstance3D.new()
+			mi.mesh = q[pn]
+			mi.material_override = mat
+			if pn.begins_with("leg"):
+				mi.position = Vector3(0, game.HIP, 0)
+			n.add_child(mi)
+		if not nm.contains("enemy"):
+			var gm := MeshInstance3D.new()
+			gm.mesh = game.w_mesh[3]
+			gm.material_override = mat
+			gm.scale = Vector3.ONE * game.GUN_S
+			gm.position = game.GUN_O
+			n.add_child(gm)
+		row.append(n)
+	for i in range(row.size()):
+		var n: Node3D = row[i]
+		n.position = Vector3((i % 3 - 1) * 0.95, 0, -(i / 3) * 1.6)
+		n.rotation.y += PI
+		g.add_child(n)
+	cam.look_at_from_position(g.global_position + Vector3(0, 1.4, 4.6), g.global_position + Vector3(0, 0.55, -0.6), Vector3.UP)
+	await shot("7_modeller_askerler")
+	for n in row:
+		n.queue_free()
+	# the bosses
+	var gold := Node3D.new()
+	g.add_child(gold)
+	game._giant_model(gold, mat, true)
+	gold.position = Vector3(-2.2, 0, 0)
+	gold.scale = Vector3.ONE * 2.0
+	var red := Node3D.new()
+	g.add_child(red)
+	game._giant_model(red, mat, false)
+	red.position = Vector3(2.2, 0, 0)
+	red.scale = Vector3.ONE * 2.0
+	cam.look_at_from_position(g.global_position + Vector3(0, 2.6, 7.5), g.global_position + Vector3(0, 1.2, 0), Vector3.UP)
+	await shot("7b_modeller_devler")
+	gold.queue_free()
+	red.queue_free()
+	var tk := Node3D.new()
+	g.add_child(tk)
+	game._tank_model(tk, mat, false)
+	tk.rotation.y = PI * 0.8
+	cam.look_at_from_position(g.global_position + Vector3(0, 3.5, 7.0), g.global_position + Vector3(0, 0.8, 0), Vector3.UP)
+	await shot("7c_modeller_tank")
+	tk.queue_free()
+	var sp := Node3D.new()
+	g.add_child(sp)
+	game._ship_model(sp, mat)
+	sp.rotation.y = PI * 0.65
+	cam.look_at_from_position(g.global_position + Vector3(0, 7.0, 16.0), g.global_position + Vector3(0, 2.5, 0), Vector3.UP)
+	await shot("7d_modeller_gemi")
+	g.queue_free()
+	game.cam.current = true
+	get_viewport().size = Vector2i(450, 800)

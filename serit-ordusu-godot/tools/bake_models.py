@@ -74,63 +74,45 @@ class Part:
         return sum(len(p) for p in self.P) // 3
 
 
-def build_part(tris_by_color, budget):
-    """tris_by_color: list of (P[N,3] soup, C[N,3]); returns (P, N, C, idx) decimated to ~budget triangles.
-    The whole part is decimated as one welded surface, then each new triangle takes the colour of the
-    nearest source triangle, so colour borders don't block the decimation."""
-    P0 = np.concatenate([p for p, c in tris_by_color]); C0 = np.concatenate([c for p, c in tris_by_color])
-    key = np.round(P0, 5)
-    V, inv = np.unique(key, axis=0, return_inverse=True)
-    F = inv.reshape(-1, 3)
-    F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
-    if len(F) > budget:
-        s = pyfqmr.Simplify()
-        s.setMesh(V.astype(np.float64), F.astype(np.int32))
-        s.simplify_mesh(target_count=int(budget), aggressiveness=5, preserve_border=False, verbose=False)
-        V, F, _ = s.getMesh()
-    src_c = P0.reshape(-1, 3, 3).mean(1)
-    src_n = np.cross(P0.reshape(-1, 3, 3)[:, 1] - P0.reshape(-1, 3, 3)[:, 0], P0.reshape(-1, 3, 3)[:, 2] - P0.reshape(-1, 3, 3)[:, 0])
-    src_n /= np.maximum(np.linalg.norm(src_n, axis=1, keepdims=True), 1e-12)
-    tc = C0.reshape(-1, 3, 3)[:, 0]
-    nc = V[F].mean(1)
-    nn = np.cross(V[F][:, 1] - V[F][:, 0], V[F][:, 2] - V[F][:, 0])
-    nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-12)
-    tree = cKDTree(src_c)
-    # vote: the triangle's centre and points a bit toward each corner each pick the nearest source triangle
-    # that faces the same way; the colour with most votes wins
-    T = V[F]
-    samples = [nc] + [nc * 0.4 + T[:, k] * 0.6 for k in range(3)]
-    votes = []
-    for sp in samples:
-        _, cand = tree.query(sp, k=min(12, len(src_c)))
-        cand = cand.reshape(len(sp), -1)
-        d = np.linalg.norm(src_c[cand] - sp[:, None, :], axis=2) * (2.2 - 1.2 * (src_n[cand] * nn[:, None, :]).sum(2))
-        votes.append(cand[np.arange(len(sp)), d.argmin(1)])
-    votes = np.stack(votes, 1)
-    vc = np.round(tc[votes] * 255).astype(int)
-    vk = vc[:, :, 0] * 65536 + vc[:, :, 1] * 256 + vc[:, :, 2]
-    best = votes[:, 0].copy()
-    for i in range(len(vk)):
-        u, cnt = np.unique(vk[i], return_counts=True)
-        if cnt.max() > 1 and vk[i, 0] != u[cnt.argmax()]:
-            best[i] = votes[i, list(vk[i]).index(u[cnt.argmax()])]
-    fcol = tc[best]
-    PP, NN = smooth_normals(V, F)
-    C = np.repeat(fcol, 3, 0)
-    key = np.concatenate([np.round(PP, 5), np.round(NN, 3), np.round(C, 3)], 1)
+def build_part(groups, budget):
+    """groups: list of (P soup [N,3], C [N,3], N [N,3] or None), one per colour.
+    budget None keeps every triangle and the model's own normals.
+    Otherwise each colour group is decimated on its own with its borders kept, so colours stay clean
+    and no holes open between them; normals are then rebuilt, split at sharp bends."""
+    total = sum(len(g[0]) // 3 for g in groups)
+    P_, N_, C_ = [], [], []
+    for p, c, n in groups:
+        if budget is None and n is not None:
+            P_.append(p); N_.append(n); C_.append(c)
+            continue
+        V, Cc, F = weld(p, c)
+        F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+        if len(F) == 0:
+            continue
+        if budget is not None:
+            tgt = max(8, int(round(budget * len(F) / max(total, 1))))
+            if len(F) > tgt:
+                sm = pyfqmr.Simplify()
+                sm.setMesh(V.astype(np.float64), F.astype(np.int32))
+                sm.simplify_mesh(target_count=tgt, aggressiveness=5, preserve_border=True, verbose=False)
+                V, F, _ = sm.getMesh()
+        PP, NN = smooth_normals(V, F)
+        P_.append(PP); N_.append(NN); C_.append(np.tile(c[0], (len(PP), 1)))
+    P = np.concatenate(P_); N = np.concatenate(N_); C = np.concatenate(C_)
+    key = np.concatenate([np.round(P, 5), np.round(N, 3), np.round(C, 3)], 1)
     u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
-    return PP[first], NN[first], C[first], inv.reshape(-1).astype(np.uint32)
+    return P[first], N[first], C[first], inv.reshape(-1).astype(np.uint32)
 
 
-def group_by_color(P, C):
+def group_by_color(P, C, N=None):
     t = P.reshape(-1, 3, 3)
     tc = C.reshape(-1, 3, 3)[:, 0, :]
-    keys = np.round(tc, 3)
-    u, inv = np.unique(keys, axis=0, return_inverse=True)
+    u, inv = np.unique(np.round(tc, 3), axis=0, return_inverse=True)
+    inv = inv.reshape(-1)
     out = []
     for k in range(len(u)):
-        m = inv.reshape(-1) == k
-        out.append((t[m].reshape(-1, 3), np.repeat(tc[m], 3, 0)))
+        m = inv == k
+        out.append((t[m].reshape(-1, 3), np.repeat(tc[m], 3, 0), None if N is None else N.reshape(-1, 3, 3)[m].reshape(-1, 3)))
     return out
 
 
@@ -159,14 +141,15 @@ HEIGHT = 1.2
 meta = {}
 
 
-def character(file, variants, anim='Idle_Shoot', t=0.0, budget=600, leg_budget=48):
+def character(file, variants, anim='Idle_Shoot', t=0.0):
+    """variants: name -> (recolour dict, body budget, leg budget); budget None keeps the full model"""
     g = Gltf(f'{KIT}/Characters/{file}.gltf')
     g.pose(anim, t)
     nm = g.names()
     hips = g.world(g.find('Hips')[0])[:3, 3]
     ul = g.world(g.find('UpperLeg.L')[0])[:3, 3]
     out = {}
-    for vname, recolor in variants.items():
+    for vname, (recolor, budget, leg_budget) in variants.items():
         body, legl, legr = [], [], []
         ymin = None
         for i in g.mesh_nodes():
@@ -181,8 +164,8 @@ def character(file, variants, anim='Idle_Shoot', t=0.0, budget=600, leg_budget=4
             for k in range(len(jt)):
                 tl = sum(j in LEG_L for j in jt[k]); tr = sum(j in LEG_R for j in jt[k])
                 dst = legl if tl >= 2 else legr if tr >= 2 else body
-                dst.append((P[3 * k:3 * k + 3], C[3 * k:3 * k + 3]))
-        allP = np.concatenate([np.concatenate([p for p, c in L]) for L in (body, legl, legr)])
+                dst.append((P[3 * k:3 * k + 3], C[3 * k:3 * k + 3], N[3 * k:3 * k + 3]))
+        allP = np.concatenate([x[0] for L in (body, legl, legr) for x in L])
         h = allP[:, 1].max() - ymin
         sc = HEIGHT / h
 
@@ -192,9 +175,9 @@ def character(file, variants, anim='Idle_Shoot', t=0.0, budget=600, leg_budget=4
 
         parts = {}
         for pn, L, b in (('body', body, budget), ('leg_a', legl, leg_budget), ('leg_b', legr, leg_budget)):
-            P = norm(np.concatenate([p for p, c in L])); C = np.concatenate([c for p, c in L])
-            parts[pn] = build_part(group_by_color(P, C), b)
-        # after the 180 degree turn the model's left leg sits at +x; name legs by side: leg_a at -x
+            P = norm(np.concatenate([x[0] for x in L])); C = np.concatenate([x[1] for x in L])
+            N = np.concatenate([x[2] for x in L]) @ ROT_Y180.T
+            parts[pn] = build_part(group_by_color(P, C, N), b)
         if parts['leg_a'][0][:, 0].mean() > 0:
             parts['leg_a'], parts['leg_b'] = parts['leg_b'], parts['leg_a']
         write(f'{file.lower()}_{vname}', parts)
@@ -202,8 +185,7 @@ def character(file, variants, anim='Idle_Shoot', t=0.0, budget=600, leg_budget=4
     return g, out
 
 
-def guns(g, norm, mapping, budget=130, gun_scale=0.46):
-    nm = g.names()
+def guns(g, norm, mapping, budget=220, gun_scale=0.46):
     ak = g.find('AK')[0]
     O = norm(g.world(ak)[:3, 3][None, :])[0]
     parts = {}
@@ -211,9 +193,12 @@ def guns(g, norm, mapping, budget=130, gun_scale=0.46):
         i = g.find(node)[0]
         P, N, C, J = g.node_geometry(i, recolor=recolor)
         P = (norm(P) - O) / gun_scale
-        parts[game_id] = build_part(group_by_color(P, C), budget)
+        parts[game_id] = build_part(group_by_color(P, C, N @ ROT_Y180.T), budget)
     write('guns', parts)
     return O
+
+
+TANK_YCUT = 1.22
 
 
 def tank():
@@ -222,26 +207,21 @@ def tank():
     for team, rec in (('blue', {'Tank_Main': hexc(0x3478f6), 'Tank_Main2': hexc(0x2459c4)}),
                       ('red', {'Tank_Main': hexc(0xe5483f), 'Tank_Main2': hexc(0xa8302a)})):
         P, N, C, J = g.node_geometry(0, recolor=rec)
-        # facing: the barrel sticks out toward +z in the source; turn it to -z and size it like the old tank (~4.7 long)
+        # the barrel points to +z in the source: turn it to -z; sized so the turret pivot sits at y 1.5,
+        # where game.gd has always put the turret node
         P = P @ ROT_Y180.T
-        # sized so the turret pivot sits at y 1.5, where game.gd has always put the turret node
+        N = N @ ROT_Y180.T
         sc = 1.5 / TANK_YCUT
         P = P * sc
-        t = P.reshape(-1, 3, 3); c = C.reshape(-1, 3, 3)
-        cy = t[:, :, 1].mean(1)
+        t = P.reshape(-1, 3, 3); c = C.reshape(-1, 3, 3); n = N.reshape(-1, 3, 3)
         ycut = TANK_YCUT * sc
-        tur = cy > ycut
-        piv = np.array([0, ycut, 0.0])
+        tur = t[:, :, 1].mean(1) > ycut
         piv = np.array([0, ycut, -0.25])
-        Pt = t[tur].reshape(-1, 3) - piv
-        parts = {'hull': build_part(group_by_color(t[~tur].reshape(-1, 3), c[~tur].reshape(-1, 3)), 900),
-                 'turret': build_part(group_by_color(Pt, c[tur].reshape(-1, 3)), 500)}
+        parts = {'hull': build_part(group_by_color(t[~tur].reshape(-1, 3), c[~tur].reshape(-1, 3), n[~tur].reshape(-1, 3)), None),
+                 'turret': build_part(group_by_color((t[tur] - piv).reshape(-1, 3), c[tur].reshape(-1, 3), n[tur].reshape(-1, 3)), None)}
         write(f'tank_{team}', parts)
-        out = dict(scale=sc, pivot_y=float(ycut), zmin=float(P[:, 2].min()))
+        out = dict(scale=sc, pivot_y=float(ycut))
     return out
-
-
-TANK_YCUT = 1.22
 
 
 def ship():
@@ -251,28 +231,30 @@ def ship():
         tris.append(P); cols.append(np.repeat(lin_to_srgb(C), 3, 0))
     P = np.concatenate(tris) @ ROT_Y180.T
     C = np.concatenate(cols)
-    ln = P[:, 2].max() - P[:, 2].min()
-    sc = 13.0 / ln
+    sc = 13.0 / (P[:, 2].max() - P[:, 2].min())
     P = P * sc
-    P[:, 1] -= 0.0
     P[:, 2] -= (P[:, 2].max() + P[:, 2].min()) / 2
-    parts = {'hull': build_part(group_by_color(P, C), 1800)}
+    # every triangle kept; the FBX has no normals we read, so they are rebuilt
+    parts = {'hull': build_part(group_by_color(P, C), None)}
     write('ship', parts)
-    return dict(scale=sc, ymax=float(P[:, 1].max()), zmin=float(P[:, 2].min()), zmax=float(P[:, 2].max()), xmax=float(P[:, 0].max()))
+    return dict(scale=sc, ymax=float(P[:, 1].max()), zmin=float(P[:, 2].min()), xmax=float(P[:, 0].max()))
 
 
 if __name__ == '__main__':
     BLUE = hexc(0x3478f6); NAVY = hexc(0x2c3e70)
-    skins = {'a': None, 'b': hexc(0xd9a272), 'c': hexc(0xa86d48)}
+    CROWD, LEG = 1500, 150
     var = {}
-    for k, sk in skins.items():
+    for k, sk in {'a': None, 'b': hexc(0xd9a272), 'c': hexc(0xa86d48)}.items():
         rc = {'Character_Main': BLUE, 'Pants': NAVY}
         if sk is not None:
             rc['Skin'] = sk
-        var[k] = rc
-    var['gold'] = {'Character_Main': hexc(0xf6b81c), 'Pants': NAVY}
+        var[k] = (rc, CROWD, LEG)
+    # the bought super soldier is big on screen: keep the whole model
+    var['gold'] = ({'Character_Main': hexc(0xf6b81c), 'Pants': NAVY}, None, None)
     g, sm = character('Character_Soldier', var)
-    ev = {'a': {'Enemy_Red': hexc(0xe5483f)}, 'b': {'Enemy_Red': hexc(0xd43c34), 'Skin': hexc(0xd9a272)}}
+    ev = {'a': ({'Enemy_Red': hexc(0xe5483f)}, CROWD, LEG),
+          'b': ({'Enemy_Red': hexc(0xd43c34), 'Skin': hexc(0xd9a272)}, CROWD, LEG),
+          'boss': ({'Enemy_Red': hexc(0xe5483f)}, None, None)}
     ge, em = character('Character_Enemy', ev)
     O = guns(g, sm['norm'], {
         'pistol': ('Pistol', None), 'smg': ('SMG', None), 'shotgun': ('Shotgun', None), 'rifle': ('AK', None),
