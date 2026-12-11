@@ -38,8 +38,8 @@ const BOSS_KINDS := ["tank", "heli", "super", "ship"]
 const BOSS_NAME := {"tank": "Tank", "heli": "Helikopter", "super": "Süper asker", "ship": "Gemi"}
 const BOSS_SUB := {"tank": "Kırmızı halkadan kaç", "heli": "Roket halkalarından kaç", "super": "Mermi yağmurundan kaç", "ship": "Top atışlarından kaç"}
 const BOSS_WIN := {"tank": "Tank yok edildi!", "heli": "Helikopter düştü!", "super": "Süper asker yenildi!", "ship": "Gemi battı!"}
-const BOSS_HW := {"tank": 2.1, "heli": 2.3, "super": 1.7, "ship": 2.6}
-const BOSS_FRONT := {"tank": 2.3, "heli": 1.6, "super": 1.2, "ship": 8.2}
+const BOSS_HW := {"tank": 2.1, "heli": 2.3, "super": 1.7, "ship": 2.2}
+const BOSS_FRONT := {"tank": 2.3, "heli": 1.6, "super": 1.2, "ship": 6.6}
 const BOSS_HP := {"tank": 1.0, "heli": 0.85, "super": 0.75, "ship": 1.25}
 ## the bought units' rounds: minigun bullets, tank shells, rockets
 const ALLY_W := [{"c": 0xffd27a, "bs": 1.15, "pierce": false, "splash": false},
@@ -2626,13 +2626,13 @@ func make_boss(kind: String, z: float) -> Dictionary:
 			lby = 2.1
 		"ship":
 			var root := Node3D.new()
-			root.scale = Vector3.ONE * 1.25
+			root.scale = Vector3.ONE * 1.0
 			root.rotation.y = PI
 			root.position.y = -0.6
 			g.add_child(root)
 			d.merge(_ship_model(root, mat))
 			d["root"] = root
-			lby = 10.6
+			lby = 8.4
 		"super":
 			var root := Node3D.new()
 			root.scale = Vector3.ONE * 4.3
@@ -2661,7 +2661,7 @@ func make_ally() -> void:
 	match k:
 		"tank":
 			var root := Node3D.new()
-			root.scale = Vector3.ONE * 0.85
+			root.scale = Vector3.ONE * 0.7
 			g.add_child(root)
 			d.merge(_tank_model(root, mat_body, true))
 			(d["tur"] as Node3D).rotation.y = 0.0
@@ -2897,9 +2897,9 @@ func boss_step(dt: float) -> void:
 				for q in range(3):
 					var tx2 := clampf(sx + (q - 1) * 2.3 + randf_range(-0.4, 0.4), -3.7, 3.7)
 					var mz := tz_ + (3.0 if q == 1 else -4.0)
-					add_shell(tx_ + (q - 1) * 0.5, 3.2, mz, tx2, sz + blob_d() + randf_range(-0.6, 0.6), 1.45 + q * 0.18, 6.0)
-				glow(tx_, 3.4, tz_ + 3.5, 0xffb040, 3.0, 0.18)
-				burst(tx_, 3.4, tz_ + 3.5, 0x9aa3ad, 5, 1.0, 1.8, 0.7)
+					add_shell(tx_ + (q - 1) * 0.5, 1.6, mz, tx2, sz + blob_d() + randf_range(-0.6, 0.6), 1.45 + q * 0.18, 6.0)
+				glow(tx_, 1.7, tz_ + 3.5, 0xffb040, 3.0, 0.18)
+				burst(tx_, 1.7, tz_ + 3.5, 0x9aa3ad, 5, 1.0, 1.8, 0.7)
 				snd.play("tf", 0.2, 0.8)
 	if (k == "tank" or k == "super") and float(tank["z"]) + fr + 0.2 >= sz - 0.3:
 		var q := ns - 1
