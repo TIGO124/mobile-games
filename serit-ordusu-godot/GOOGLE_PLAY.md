@@ -27,6 +27,6 @@ Play Console'da "Uygulama içi ürünler" altında, tek seferlik (tüketilmeyen)
 - Play sürümünde oyunun kendi kendini güncelleme düğmesini kapatmak, çünkü Google Play uygulamaların kendilerini Play dışından güncellemesine izin vermiyor.
 - Play'e yüklenecek AAB dosyasını üretmek.
 
-## Altınla satın alma
+## Altın
 
-Geçiş dönemi için birimler hâlâ altınla da alınabiliyor (Süper asker 300, Helikopter 900, Tank 1600). Gerçek satış açılınca bu kaldırılabilir.
+Birimler altınla satılmaz, yalnızca Google Play'den TL ile. Daha önce altınla alınmış birimler oyuncuda kalır. Altın, bölüm sonu ödülü olarak gelmeye ve menüdeki Asker, Güç ve Gelir yükseltmelerinde harcanmaya devam eder.

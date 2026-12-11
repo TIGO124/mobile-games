@@ -52,8 +52,8 @@ const ALLY_W := [{"c": 0xffd27a, "bs": 1.15, "pierce": false, "splash": false},
 	{"c": 0xffa040, "bs": 2.6, "pierce": false, "splash": true},
 	{"c": 0xff6a2a, "bs": 2.0, "pierce": false, "splash": true}]
 const UNIT_NAME := {"super": "Süper asker", "heli": "Helikopter", "tank": "Tank"}
-## coin prices, kept alongside the Google Play prices for now
-const UNIT_PRICE := {"super": 300, "heli": 900, "tank": 1600}
+## the units sold in the shop, for real money through Google Play only
+const UNITS := ["super", "heli", "tank"]
 
 ## name, damage, shots/sec, pellets, spread, pierce, splash, tier, bullet colour
 const W := [
@@ -328,7 +328,6 @@ func _ready() -> void:
 		snd.play("ui")
 		upd.press())
 	upd.changed.connect(func(_s): _upd_view())
-	ui.shop_buy.connect(_shop)
 	ui.shop_pay.connect(_shop_pay)
 	pay = BillingScript.new()
 	add_child(pay)
@@ -382,7 +381,7 @@ func _clean() -> void:
 	var us := []
 	if S["units"] is Array:
 		for u in S["units"]:
-			if str(u) in UNIT_PRICE and not (str(u) in us):
+			if str(u) in UNITS and not (str(u) in us):
 				us.append(str(u))
 	S["units"] = us
 	S["unit"] = str(S["unit"]) if str(S["unit"]) in us else ""
@@ -2443,13 +2442,13 @@ func _process(delta: float) -> void:
 # ---------- shop and settings ----------
 func _shop_view() -> void:
 	var st := {}
-	for k in UNIT_PRICE:
+	for k in UNITS:
 		if k in S["units"]:
 			st[k] = "picked" if S["unit"] == k else "owned"
 		else:
-			st[k] = "buy" if int(S["coins"]) >= int(UNIT_PRICE[k]) else "cant"
+			st[k] = "pay"
 	st["noads"] = "done" if bool(S.get("noads", false)) else "pay"
-	ui.set_shop(int(S["coins"]), st, pay.price)
+	ui.set_shop(st, pay.price)
 
 
 ## the green price button: real money through Google Play, or pick an owned unit
@@ -2467,7 +2466,7 @@ func _paid(id: String) -> void:
 		if bool(S.get("noads", false)):
 			return
 		S["noads"] = true
-	elif id in UNIT_PRICE:
+	elif id in UNITS:
 		if id in S["units"]:
 			return
 		S["units"].append(id)
@@ -2484,21 +2483,12 @@ func _paid(id: String) -> void:
 		_shop_view()
 
 
+## pick an owned unit for the next round, or put it away; units are not sold for coins
 func _shop(id: String) -> void:
-	if not (id in UNIT_PRICE):
+	if not (id in UNITS) or not (id in S["units"]):
 		return
-	if id in S["units"]:
-		S["unit"] = "" if S["unit"] == id else id
-		snd.play("ui")
-	else:
-		var p: int = UNIT_PRICE[id]
-		if int(S["coins"]) < p:
-			snd.play("down")
-			return
-		S["coins"] = int(S["coins"]) - p
-		S["units"].append(id)
-		S["unit"] = id
-		snd.play("coin")
+	S["unit"] = "" if S["unit"] == id else id
+	snd.play("ui")
 	save()
 	setup_level(int(S["level"]))
 	render_menu()

@@ -134,13 +134,15 @@ func _run() -> void:
 		await play_level(n, 170.0, shots_dir != "", false)
 	for n in [5, 6, 7, 8]:
 		await play_level(n, 170.0, false)
-	# the shop: units are bought with coins, kept, and the picked one joins the next round
+	# the shop: units are not sold for coins; a Google Play purchase gives one, and the picked one joins the next round
 	game.to_menu()
 	game.S["coins"] = 5000
 	for u in ["super", "tank", "heli"]:
 		var c0: int = game.S["coins"]
 		game._shop(u)
-		check(u in game.S["units"] and game.S["unit"] == u and int(game.S["coins"]) == c0 - int(game.UNIT_PRICE[u]), "shop: buying " + u + " did not work")
+		check(not (u in game.S["units"]) and int(game.S["coins"]) == c0, "shop: " + u + " was sold for coins")
+		game._paid(u)
+		check(u in game.S["units"] and game.S["unit"] == u and int(game.S["coins"]) == c0, "shop: Google Play purchase of " + u + " did not work")
 		game.S["level"] = 5
 		game.start()
 		game.auto = true
