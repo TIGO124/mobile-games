@@ -43,9 +43,10 @@ const BOSS_KINDS := ["tank", "heli", "super", "ship"]
 const BOSS_NAME := {"tank": "Tank", "heli": "Helikopter", "super": "Süper asker", "ship": "Gemi"}
 const BOSS_SUB := {"tank": "Kırmızı halkadan kaç", "heli": "Roket halkalarından kaç", "super": "Mermi yağmurundan kaç", "ship": "Top atışlarından kaç"}
 const BOSS_WIN := {"tank": "Tank yok edildi!", "heli": "Helikopter düştü!", "super": "Süper asker yenildi!", "ship": "Gemi battı!"}
-const BOSS_HW := {"tank": 2.1, "heli": 2.3, "super": 1.7, "ship": 3.6}
-const BOSS_FRONT := {"tank": 2.3, "heli": 1.6, "super": 1.2, "ship": 4.2}
-const SHIP_TURN := 1.15
+const BOSS_HW := {"tank": 2.1, "heli": 2.3, "super": 1.7, "ship": 4.5}
+const BOSS_FRONT := {"tank": 2.3, "heli": 1.6, "super": 1.2, "ship": 2.1}
+## the ship lies broadside on to the squad, cannons along the near rail
+const SHIP_TURN := PI / 2.0
 const BOSS_HP := {"tank": 1.0, "heli": 0.85, "super": 0.75, "ship": 1.25}
 ## the bought units' rounds: minigun bullets, tank shells, rockets
 const ALLY_W := [{"c": 0xffd27a, "bs": 1.15, "pierce": false, "splash": false},
@@ -115,6 +116,7 @@ var mm_er
 var mm_eg
 var mm_sh
 var mm_bul
+var mm_trl
 var mm_fx
 var mm_deb
 var mm_kb
@@ -572,8 +574,8 @@ func _resize() -> void:
 # ---------- models ----------
 func _gun(id: String) -> ArrayMesh:
 	var g = MeshB.new()
-	var GB := 0x4a5160
-	var GD := 0x2c313c
+	var GB := 0x2f6fe8
+	var GD := 0x1d2b4f
 	var WD := 0xb87a43
 	var TN := 0xc9a467
 	var LZ := Vector3(PI / 2, 0, 0)
@@ -612,7 +614,7 @@ func _gun(id: String) -> ArrayMesh:
 			g.cyl(0.14, 0.05, GD, Vector3(0, 0.12, -1.02), LZ, 12)
 			g.cyl(0.17, 0.36, GD, Vector3(0, 0.12, -0.05), LZ, 12)
 			g.cyl(0.176, 0.07, 0x9b6bff, Vector3(0, 0.12, -0.14), LZ, 12)
-			g.box(0.22, 0.22, 0.27, 0x7a8a4a, Vector3(0.22, -0.07, 0.06))
+			g.box(0.22, 0.22, 0.27, 0xf6b81c, Vector3(0.22, -0.07, 0.06))
 		"rocket":
 			g.cyl(0.13, 1.2, 0x6b7d48, Vector3(0, 0.16, -0.15), LZ, 12)
 			g.cyl(0.135, 0.07, 0xf6b81c, Vector3(0, 0.16, -0.45), LZ, 12)
@@ -899,11 +901,17 @@ func _crowds() -> void:
 	q.size = Vector2(0.75, 0.75)
 	q.orientation = PlaneMesh.FACE_Y
 	mm_sh = new_mm(q, mat_shadow, MAXS + MAXE, false)
-	# the bullet itself: a small brass round with a bright tip, flying nose first along -z
+	# the bullet itself: a brass case with a dark rim and a copper nose, flying nose first along -z,
+	# and behind it a tracer streak in the gun's own colour
 	var bg = MeshB.new()
-	bg.cyl(0.07, 0.3, 0xffe39a, Vector3(0, 0, 0.06), Vector3(PI / 2, 0, 0), 6)
-	bg.cone(0.07, 0.16, 0xffffff, Vector3(0, 0, -0.17), Vector3(-PI / 2, 0, 0), 6)
-	mm_bul = new_mm(bg.build(), mat_bullet, MAXBUL, true)
+	bg.cyl(0.07, 0.2, 0xf2c14e, Vector3(0, 0, 0.1), Vector3(PI / 2, 0, 0), 8)
+	bg.cyl(0.076, 0.04, 0xa8792a, Vector3(0, 0, 0.21), Vector3(PI / 2, 0, 0), 8)
+	bg.cyl(0.068, 0.08, 0xc8632e, Vector3(0, 0, -0.04), Vector3(PI / 2, 0, 0), 8)
+	bg.cone(0.068, 0.15, 0xe98a52, Vector3(0, 0, -0.155), Vector3(-PI / 2, 0, 0), 8)
+	mm_bul = new_mm(bg.build(), mat_bullet, MAXBUL, false)
+	var tg = MeshB.new()
+	tg.cone(0.045, 0.6, 0xffffff, Vector3(0, 0, 0.53), Vector3(PI / 2, 0, 0), 6)
+	mm_trl = new_mm(tg.build(), mat_bullet, MAXBUL, true)
 	var fq := QuadMesh.new()
 	fq.size = Vector2(1, 1)
 	mm_fx = new_mm(fq, mat_glow, MAXP, true)
@@ -912,7 +920,9 @@ func _crowds() -> void:
 	mm_deb = new_mm(db, mat_debris, MAXF, true)
 	# the giant's bullets, red and coming at the squad
 	var kb = MeshB.new()
-	kb.cyl(0.09, 0.42, 0xff5a3a, Vector3.ZERO, Vector3(PI / 2, 0, 0), 6)
+	kb.cyl(0.09, 0.3, 0xb8322b, Vector3(0, 0, 0.06), Vector3(PI / 2, 0, 0), 8)
+	kb.cone(0.09, 0.18, 0xffd25a, Vector3(0, 0, -0.18), Vector3(-PI / 2, 0, 0), 8)
+	kb.cone(0.06, 0.5, 0xff7a4a, Vector3(0, 0, 0.46), Vector3(PI / 2, 0, 0), 6)
 	mm_kb = new_mm(kb.build(), mat_bullet, MAXK, false)
 
 
@@ -2100,12 +2110,16 @@ func draw_frame(dt: float) -> void:
 	mm_flush(mm_sh, ns + ne)
 	# bullets: real rounds, nose first, a little bigger for the heavy guns
 	var aB: PackedFloat32Array = mm_bul[1]
+	var aT: PackedFloat32Array = mm_trl[1]
 	for i in range(nu):
 		var ry := -atan(usl[i])
 		var by := uy0[i] + (uy1[i] - uy0[i]) * clampf((uz0[i] - uz[i]) / uln[i], 0.0, 1.0)
-		put(aB, i * 16, w_bs[uc[i]], ux[i], by, uz[i], cos(ry), sin(ry), 1.0, 0.0, 0.0)
-		put_col(aB, i * 16, w_col[uc[i]])
+		var bs: float = w_bs[uc[i]]
+		put(aB, i * 12, bs, ux[i], by, uz[i], cos(ry), sin(ry), 1.0, 0.0, 0.0)
+		put(aT, i * 16, bs, ux[i], by, uz[i], cos(ry), sin(ry), 1.0, 0.0, 0.0)
+		put_col(aT, i * 16, w_col[uc[i]])
 	mm_flush(mm_bul, nu)
+	mm_flush(mm_trl, nu)
 	var aK: PackedFloat32Array = mm_kb[1]
 	for i in range(nk):
 		var ry := -atan(ks[i])
@@ -2595,9 +2609,10 @@ func _ship_model(parent: Node3D, mat: Material) -> Dictionary:
 	hm.material_override = mat
 	body.add_child(hm)
 	var turs := []
-	for zz in [-3.9, 3.4]:
+	# a row of cannons along the side that faces the squad (local +x once the ship is turned)
+	for zz in [-4.2, -1.4, 1.4, 4.0]:
 		var t := Node3D.new()
-		t.position = Vector3(0, 1.45, zz)
+		t.position = Vector3(1.05, 1.45, zz)
 		body.add_child(t)
 		var tb = MeshB.new()
 		tb.box(0.7, 0.3, 0.8, 0x6b4a2e, Vector3(0, 0.15, 0))
@@ -2665,7 +2680,7 @@ func make_boss(kind: String, z: float) -> Dictionary:
 			lby = 2.1
 		"ship":
 			var root := Node3D.new()
-			# turned most of the way sideways so the squad sees the whole ship and its sails
+			# broadside on: the squad sees the whole ship, and the cannons on the near side fire at it
 			root.rotation.y = PI + SHIP_TURN
 			root.position.y = -0.6
 			g.add_child(root)
@@ -2938,7 +2953,7 @@ func boss_step(dt: float) -> void:
 				var tus: Array = tank["turs"]
 				for q in range(3):
 					var tx2 := clampf(sx + (q - 1) * 2.3 + randf_range(-0.4, 0.4), -3.7, 3.7)
-					var tp: Vector3 = (tus[q % 2] as Node3D).global_position
+					var tp: Vector3 = (tus[(q + int(tank["boss_t"] * 3.0)) % tus.size()] as Node3D).global_position
 					add_shell(tp.x, tp.y + 0.4, tp.z, tx2, sz + blob_d() + randf_range(-0.6, 0.6), 1.45 + q * 0.18, 6.0)
 				for tu in tus:
 					var gp: Vector3 = (tu as Node3D).global_position

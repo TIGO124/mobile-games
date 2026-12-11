@@ -256,9 +256,12 @@ if __name__ == '__main__':
           'b': ({'Enemy_Red': hexc(0xd43c34), 'Skin': hexc(0xd9a272)}, CROWD, LEG),
           'boss': ({'Enemy_Red': hexc(0xe5483f)}, None, None)}
     ge, em = character('Character_Enemy', ev)
+    # toy colours like the game's weapon icons: blue body, navy details, yellow trim, red grip
+    TOY = {'Grey': hexc(0x2f6fe8), 'Grey2': hexc(0x2459c4), 'DarkGrey': hexc(0x1d2b4f), 'Black': hexc(0x1d2b4f),
+           'LightGrey': hexc(0xf6b81c), 'Wood': hexc(0xe5483f), 'DarkWood': hexc(0xb8322b), 'Red': hexc(0xe5483f)}
     O = guns(g, sm['norm'], {
-        'pistol': ('Pistol', None), 'smg': ('SMG', None), 'shotgun': ('Shotgun', None), 'rifle': ('AK', None),
-        'sniper': ('Sniper', None), 'rocket': ('RocketLauncher', None),
+        'pistol': ('Pistol', TOY), 'smg': ('SMG', TOY), 'shotgun': ('Shotgun', TOY), 'rifle': ('AK', TOY),
+        'sniper': ('Sniper', TOY), 'rocket': ('RocketLauncher', TOY),
         'plasma': ('Sniper_2', {'Black': hexc(0x2a3a52), 'Grey': hexc(0x35d0ff), 'DarkGrey': hexc(0xe9edf2), 'Grey2': hexc(0x9be8ff), 'LightGrey': hexc(0xffffff)})})
     tk = tank()
     sh = ship()

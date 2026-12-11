@@ -182,7 +182,8 @@ func coin_icon(size: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(size, size)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.draw.connect(func(): draw_ico(c, "coin", Rect2(0, 0, size, size)))
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c.draw.connect(func(): draw_ico(c, "coin", Rect2(Vector2.ZERO, c.size)))
 	return c
 
 
@@ -487,7 +488,7 @@ func _draw_pause(c: Control) -> void:
 
 
 func _draw_gear(c: Control) -> void:
-	draw_ico(c, "gear", Rect2(4, 4, 34, 34))
+	draw_ico(c, "gear", Rect2(c.size * 0.1, c.size * 0.8))
 
 
 func _draw_shop(c: Control) -> void:
