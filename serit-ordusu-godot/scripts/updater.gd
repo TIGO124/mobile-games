@@ -33,6 +33,16 @@ func _ready() -> void:
 	http_dl.use_threads = true
 	add_child(http_dl)
 	http_dl.request_completed.connect(_on_download)
+	_drop_old_apk()
+
+
+## a downloaded APK is only needed until it is installed: one left from an earlier day takes ~55 MB for nothing
+func _drop_old_apk() -> void:
+	if not FileAccess.file_exists(APK):
+		return
+	var age := Time.get_unix_time_from_system() - FileAccess.get_modified_time(APK)
+	if age > 600.0:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(APK))
 
 
 ## "serit-ordusu-v1.0.12" -> 12 (the build number is the APK's version code), or -1

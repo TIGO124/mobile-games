@@ -198,6 +198,8 @@ func _run() -> void:
 	print("PERF step %.2f ms, draw %.2f ms with %d soldiers, %d enemies, %d bullets" % [us / 1000.0, dus / 1000.0, game.ns, game.ne, most_b])
 	if shots_dir != "":
 		await shot("5_kalabalik")
+	await extra_checks()
+	await campaign(12)
 	# the shop: order, real-money buttons, and what a Google Play purchase grants
 	game.to_menu()
 	var order := []
@@ -231,6 +233,150 @@ func _run() -> void:
 	else:
 		print("TEST FAIL count ", fails.size())
 		get_tree().quit(1)
+
+
+## save and load, broken saves, settings, pause and the back button, every weapon
+func extra_checks() -> void:
+	# a full save comes back the same
+	game.S = {"level": 9, "coins": 321, "rate": 2, "army": 3, "inc": 1, "muted": true, "units": ["heli", "tank"], "unit": "tank", "quality": "low", "noads": true}
+	game.save()
+	var want: Dictionary = game.S.duplicate(true)
+	game.S = {"level": 1, "coins": 0, "rate": 0, "army": 0, "inc": 0, "muted": false, "units": [], "unit": "", "quality": "auto", "noads": false}
+	game._load()
+	game._clean()
+	for k in want.keys():
+		check(str(game.S[k]) == str(want[k]), "save: %s came back as %s, not %s" % [k, str(game.S[k]), str(want[k])])
+	# a broken or hand-edited save cannot break the game
+	var cf := ConfigFile.new()
+	cf.set_value("save", "level", -4)
+	cf.set_value("save", "coins", "çok")
+	cf.set_value("save", "rate", -2)
+	cf.set_value("save", "units", "tank")
+	cf.set_value("save", "unit", "uçak")
+	cf.set_value("save", "quality", "ultra")
+	cf.set_value("save", "muted", 1)
+	cf.save(game.SAVE)
+	game._load()
+	game._clean()
+	check(int(game.S["level"]) == 1 and int(game.S["coins"]) == 0 and int(game.S["rate"]) == 0, "broken save: numbers not cleaned " + str(game.S))
+	check(game.S["units"] is Array and game.S["unit"] == "" and game.S["quality"] == "auto", "broken save: units or quality not cleaned " + str(game.S))
+	# an old save without the newer keys still loads
+	cf = ConfigFile.new()
+	cf.set_value("save", "level", 3)
+	cf.set_value("save", "coins", 40)
+	cf.save(game.SAVE)
+	game.S = {"level": 1, "coins": 0, "rate": 0, "army": 0, "inc": 0, "muted": false, "units": [], "unit": "", "quality": "auto", "noads": false}
+	game._load()
+	game._clean()
+	check(int(game.S["level"]) == 3 and int(game.S["coins"]) == 40 and not bool(game.S["noads"]), "old save did not load")
+	game.S["muted"] = false
+	game.save()
+	game.to_menu()
+	# settings: sound and picture quality are kept
+	game.ui.sound_toggled.emit()
+	check(bool(game.S["muted"]) and game.snd.muted, "settings: sound did not turn off")
+	game.ui.sound_toggled.emit()
+	check(not bool(game.S["muted"]) and not game.snd.muted, "settings: sound did not turn back on")
+	game.ui.quality_set.emit("low")
+	check(game.S["quality"] == "low" and is_equal_approx(get_viewport().scaling_3d_scale, 0.72), "settings: low quality not applied")
+	var cf2 := ConfigFile.new()
+	cf2.load(game.SAVE)
+	check(str(cf2.get_value("save", "quality", "")) == "low", "settings: quality not saved")
+	game.ui.quality_set.emit("auto")
+	check(is_equal_approx(get_viewport().scaling_3d_scale, 1.0), "settings: auto quality not applied")
+	# the side panels open and close
+	for sid in ["settings", "shop", "menu"]:
+		game.ui.open_side(sid)
+		check(game.ui.current_panel() == sid, "panel %s did not open" % sid)
+	# start, pause, resume, restart, home; and the phone's back button
+	game.ui.start_pressed.emit()
+	check(game.mode == "play", "start button did not start")
+	game.auto = false
+	game.ui.pause_pressed.emit()
+	check(game.mode == "pause" and game.ui.current_panel() == "pause", "pause did not pause")
+	var z0: float = game.sz
+	for i in range(10):
+		game._process(1.0 / 30.0)
+	check(is_equal_approx(game.sz, z0), "the game kept moving while paused")
+	game.ui.resume_pressed.emit()
+	check(game.mode == "play" and game.ui.current_panel() == "", "resume did not resume")
+	steps(30, false)
+	game._notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(game.mode == "pause", "back button did not pause the round")
+	game._notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(game.mode == "play", "back button did not resume")
+	game._notification(NOTIFICATION_APPLICATION_PAUSED)
+	check(game.mode == "pause", "leaving the app did not pause the round")
+	game.ui.restart_pressed.emit()
+	check(game.mode == "play" and game.sz > -1.0, "restart did not start the level again")
+	game.ui.pause_pressed.emit()
+	game.ui.home_pressed.emit()
+	check(game.mode == "menu" and game.ui.current_panel() == "menu", "home did not go to the menu")
+	game.ui.open_side("settings")
+	game._notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(game.ui.current_panel() == "menu" and game.mode == "menu", "back button did not close the settings")
+	# a lost round can go back to the menu with the back button
+	game.start()
+	game.auto = true
+	game.set_count(0)
+	steps(40, false)
+	check(game.mode == "lose", "no soldiers left but the round did not end")
+	game._notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	check(game.mode == "menu", "back button on the lose screen did not go home")
+	# every weapon fires and hurts what is in front of the crowd
+	for wi in range(game.W.size()):
+		game.S["level"] = 3
+		game.start()
+		game.auto = false
+		game.spd = 0.0
+		game.ne = 0
+		for b in game.barrels:
+			b["alive"] = false
+		game.give_weapon(game.W[wi])
+		game.wpn = game.W[wi]
+		game.wpn_i = wi
+		game.add_enemy(game.sx, game.sz - 9.0, 1000000.0, false)
+		steps(60, false)
+		var dealt: float = 1000000.0 - game.eh[0] if game.ne > 0 else 0.0
+		print("weapon %s: %.0f damage in 2 s by %d soldiers" % [game.W[wi]["id"], dealt, game.ns])
+		check(dealt > 0.0, "weapon %s did no damage" % game.W[wi]["id"])
+	# the update button shows something sensible in every state
+	for stn in ["idle", "checking", "latest", "available", "downloading", "ready", "installing", "browser", "error"]:
+		game.upd.st = {"state": stn, "version": "1.0.99", "url": game.upd.DL_PREFIX + "x.apk", "progress": 0.5}
+		var v: Array = game.upd.view()
+		check(v.size() == 4 and str(v[0]) != "" and str(v[1]) != "", "update view empty in state " + stn)
+		game._upd_view()
+	game.upd.st = {"state": "idle"}
+	game._upd_view()
+	game.to_menu()
+
+
+## play levels 1..last like a player: spend the coins on the cheapest upgrade before each try,
+## try a lost level again (up to 4 tries) and report how many tries each level took
+func campaign(last: int) -> void:
+	game.S = {"level": 1, "coins": 0, "rate": 0, "army": 0, "inc": 0, "muted": false, "units": [], "unit": "", "quality": "auto", "noads": false}
+	game.save()
+	game.to_menu()
+	for n in range(1, last + 1):
+		var res := ""
+		var tries := 0
+		while tries < 4 and res != "win":
+			tries += 1
+			game.to_menu()
+			while true:
+				var best := ""
+				for k in ["rate", "army", "inc"]:
+					if best == "" or game.price(int(game.S[k])) < game.price(int(game.S[best])):
+						best = k
+				if int(game.S["coins"]) < game.price(int(game.S[best])):
+					break
+				game._buy(best)
+			res = await play_level(n, 170.0, false, false)
+		print("campaign level %d: %s on try %d (army %d, rate %d, income %d, coins left %d)" % [n, res, tries, game.S["army"], game.S["rate"], game.S["inc"], game.S["coins"]])
+		check(res == "win", "campaign: level %d not won in 4 tries even with upgrades" % n)
+		if res != "win":
+			break
+	game.to_menu()
 
 
 ## close-up pictures of the baked models at phone resolution, to catch broken meshes
