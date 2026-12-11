@@ -58,12 +58,14 @@ async function run(name, withApp) {
   }
 
   await page.click('#bStart');
+  // software rendering in CI runs only a few frames a second, so wait for the new run to begin and ask for a small move
+  await page.waitForFunction(() => window.__so.st.mode === 'play' && window.__so.st.sz > -1, null, { timeout: 15000 });
   const z0 = await page.evaluate(() => window.__so.st.sz);
   await sleep(20000);
   const st = await page.evaluate(() => window.__so.st);
   const info = `${name}: ${JSON.stringify(st)} quality ${JSON.stringify(await page.evaluate(() => window.__so.q || null))}`;
   console.log(info); notes.push(info);
-  if (!(st.sz < z0 - 5) && st.mode === 'play') problems.push(`${name}: squad did not move (sz ${z0} -> ${st.sz})`);
+  if (!(st.sz < z0 - 2) && st.mode === 'play') problems.push(`${name}: squad did not move (sz ${z0} -> ${st.sz})`);
   await page.screenshot({ path: path.join(out, `${name}-play.png`) });
 
   if (withApp) {
