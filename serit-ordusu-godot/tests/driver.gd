@@ -101,7 +101,7 @@ func play_level(n: int, max_s: float, look: bool, run_shot: bool = true) -> Stri
 func _run() -> void:
 	print("TEST start, Godot ", Engine.get_version_info()["string"], ", renderer ", RenderingServer.get_current_rendering_method())
 	# start from a clean save: no units, no upgrades
-	game.S = {"level": 1, "coins": 0, "rate": 0, "army": 0, "inc": 0, "muted": false, "units": [], "unit": "", "quality": "auto"}
+	game.S = {"level": 1, "coins": 0, "rate": 0, "army": 0, "inc": 0, "muted": false, "units": [], "unit": "", "quality": "auto", "noads": false}
 	game.save()
 	game.to_menu()
 	# the baked Quaternius models and the game icons are in the build
@@ -121,6 +121,7 @@ func _run() -> void:
 		game.ui.open_side("settings")
 		await shot("1b_ayarlar")
 		game.ui.open_side("shop")
+		await get_tree().create_timer(0.4).timeout
 		await shot("1c_magaza")
 		game.ui.open_side("menu")
 	# level 1 must be winnable by the autopilot
@@ -216,6 +217,7 @@ func _run() -> void:
 	if shots_dir != "":
 		get_viewport().size = Vector2i(450, 800)
 		game.ui.open_side("shop")
+		await get_tree().create_timer(0.4).timeout
 		await shot("1d_magaza_alindi")
 		game.ui.open_side("menu")
 		await gallery()
@@ -231,6 +233,7 @@ func _run() -> void:
 ## close-up pictures of the baked models at phone resolution, to catch broken meshes
 func gallery() -> void:
 	get_viewport().size = Vector2i(1080, 1920)
+	game.ui.root.visible = false
 	var g := Node3D.new()
 	g.position = Vector3(0, -300, 0)
 	game.add_child(g)
@@ -297,4 +300,5 @@ func gallery() -> void:
 	await shot("7d_modeller_gemi")
 	g.queue_free()
 	game.cam.current = true
+	game.ui.root.visible = true
 	get_viewport().size = Vector2i(450, 800)

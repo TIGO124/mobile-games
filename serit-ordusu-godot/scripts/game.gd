@@ -378,7 +378,7 @@ func _clean() -> void:
 	for k in ["coins", "rate", "army", "inc"]:
 		S[k] = maxi(0, int(S[k]))
 	S["muted"] = bool(S["muted"])
-	S["noads"] = bool(S["noads"])
+	S["noads"] = bool(S.get("noads", false))
 	var us := []
 	if S["units"] is Array:
 		for u in S["units"]:
@@ -2448,7 +2448,7 @@ func _shop_view() -> void:
 			st[k] = "picked" if S["unit"] == k else "owned"
 		else:
 			st[k] = "buy" if int(S["coins"]) >= int(UNIT_PRICE[k]) else "cant"
-	st["noads"] = "done" if bool(S["noads"]) else "pay"
+	st["noads"] = "done" if bool(S.get("noads", false)) else "pay"
 	ui.set_shop(int(S["coins"]), st, pay.price)
 
 
@@ -2464,7 +2464,7 @@ func _shop_pay(id: String) -> void:
 ## Google Play says this item is paid for (a new purchase or a restore)
 func _paid(id: String) -> void:
 	if id == "noads":
-		if bool(S["noads"]):
+		if bool(S.get("noads", false)):
 			return
 		S["noads"] = true
 	elif id in UNIT_PRICE:

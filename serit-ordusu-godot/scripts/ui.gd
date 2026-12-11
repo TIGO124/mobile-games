@@ -796,6 +796,7 @@ func _draw_up(c: Control, k: String) -> void:
 func set_mode(m: String) -> void:
 	mode = m
 	var play := m == "play"
+	hud_top.visible = true
 	if ban_tw:
 		ban_tw.kill()
 	banner.modulate.a = 0.0
@@ -934,6 +935,7 @@ func open_side(id: String) -> void:
 	show_panel(id)
 	b_shop.visible = id == "menu"
 	logo.visible = id == "menu" or id == "settings"
+	hud_top.visible = id != "shop"
 	b_gear.visible = id == "menu"
 	side_opened.emit(id)
 

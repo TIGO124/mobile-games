@@ -185,7 +185,7 @@ def character(file, variants, anim='Idle_Shoot', t=0.0):
     return g, out
 
 
-def guns(g, norm, mapping, budget=220, gun_scale=0.46):
+def guns(g, norm, mapping, budget=560, gun_scale=0.46):
     ak = g.find('AK')[0]
     O = norm(g.world(ak)[:3, 3][None, :])[0]
     parts = {}
