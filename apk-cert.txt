@@ -1,0 +1,4 @@
+V3.0 Signer: certificate DN: CN=Serit Ordusu, O=TIGO124, C=TR
+V3.0 Signer: certificate SHA-256 digest: e7b7bb0e6bec45b2fd12d721db05db12e1cb0d179fabc4b02d4a1b49fd3daadb
+V3.0 Signer: certificate SHA-1 digest: e41b4f31e36edc1f12c1cc8c4d6d1b57a8fb6053
+V3.0 Signer: certificate MD5 digest: 677d6eba7af75f7091a9687547bbb5ae

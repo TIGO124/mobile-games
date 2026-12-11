@@ -1,0 +1,5 @@
+package: name='com.tigo.seritordusu' versionCode='30' versionName='1.0.30' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+sdkVersion:'24'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'
+-rw-r--r-- 1 runner runner 54967633 Dec 11 17:47 build/serit-ordusu.apk

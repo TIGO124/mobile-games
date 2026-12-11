@@ -1,0 +1,116 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (8 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  11% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  22% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  33% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  44% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  55% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  66% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  77% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (26 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | army.png[39m[0m
+[   3% ] [90m[1m_update_scan_actions[22m | coin.png[39m[0m
+[   7% ] [90m[1m_update_scan_actions[22m | gear.png[39m[0m
+[  11% ] [90m[1m_update_scan_actions[22m | income.png[39m[0m
+[  14% ] [90m[1m_update_scan_actions[22m | minigun.png[39m[0m
+[  18% ] [90m[1m_update_scan_actions[22m | noads.png[39m[0m
+[  22% ] [90m[1m_update_scan_actions[22m | pistol.png[39m[0m
+[  25% ] [90m[1m_update_scan_actions[22m | plasma.png[39m[0m
+[  29% ] [90m[1m_update_scan_actions[22m | power.png[39m[0m
+[  33% ] [90m[1m_update_scan_actions[22m | rifle.png[39m[0m
+[  37% ] [90m[1m_update_scan_actions[22m | rocket.png[39m[0m
+[  40% ] [90m[1m_update_scan_actions[22m | shop.png[39m[0m
+[  44% ] [90m[1m_update_scan_actions[22m | shotgun.png[39m[0m
+[  48% ] [90m[1m_update_scan_actions[22m | smg.png[39m[0m
+[  51% ] [90m[1m_update_scan_actions[22m | sniper.png[39m[0m
+[  55% ] [90m[1m_update_scan_actions[22m | unit_heli.png[39m[0m
+[  59% ] [90m[1m_update_scan_actions[22m | unit_super.png[39m[0m
+[  62% ] [90m[1m_update_scan_actions[22m | unit_tank.png[39m[0m
+[  66% ] [90m[1m_update_scan_actions[22m | nunito-latin-800-normal.woff2[39m[0m
+[  70% ] [90m[1m_update_scan_actions[22m | nunito-latin-900-normal.woff2[39m[0m
+[  74% ] [90m[1m_update_scan_actions[22m | nunito-latin-ext-800-normal.woff2[39m[0m
+[  77% ] [90m[1m_update_scan_actions[22m | nunito-latin-ext-900-normal.woff2[39m[0m
+[  81% ] [90m[1m_update_scan_actions[22m | serit-display-400.woff2[39m[0m
+[  85% ] [90m[1m_update_scan_actions[22m | icon.png[39m[0m
+[  88% ] [90m[1m_update_scan_actions[22m | icon_bg.png[39m[0m
+[  92% ] [90m[1m_update_scan_actions[22m | icon_fg.png[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (26 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   3% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   7% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  11% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  14% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  18% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  22% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  25% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  29% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  33% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  37% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  40% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  44% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  48% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  51% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  55% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  59% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  62% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  66% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  70% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  74% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  77% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  81% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  85% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  88% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  92% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+[   0% ] [90m[1mreimport[22m | serit-display-400.woff2[39m[0m
+[   3% ] [90m[1mreimport[22m | nunito-latin-ext-900-normal.woff2[39m[0m
+[   7% ] [90m[1mreimport[22m | nunito-latin-ext-800-normal.woff2[39m[0m
+[  11% ] [90m[1mreimport[22m | nunito-latin-900-normal.woff2[39m[0m
+[  14% ] [90m[1mreimport[22m | nunito-latin-800-normal.woff2[39m[0m
+[  18% ] [90m[1mreimport[22m | serit-display-400.woff2[39m[0m
+[  22% ] [90m[1mreimport[22m | nunito-latin-ext-900-normal.woff2[39m[0m
+[  25% ] [90m[1mreimport[22m | nunito-latin-ext-800-normal.woff2[39m[0m
+[  29% ] [90m[1mreimport[22m | nunito-latin-900-normal.woff2[39m[0m
+[  33% ] [90m[1mreimport[22m | nunito-latin-800-normal.woff2[39m[0m
+[  37% ] [90m[1mreimport[22m | icon_fg.png[39m[0m
+[  40% ] [90m[1mreimport[22m | icon_bg.png[39m[0m
+[  44% ] [90m[1mreimport[22m | icon.png[39m[0m
+[  48% ] [90m[1mreimport[22m | unit_tank.png[39m[0m
+[  51% ] [90m[1mreimport[22m | unit_super.png[39m[0m
+[  55% ] [90m[1mreimport[22m | unit_heli.png[39m[0m
+[  59% ] [90m[1mreimport[22m | sniper.png[39m[0m
+[  62% ] [90m[1mreimport[22m | smg.png[39m[0m
+[  66% ] [90m[1mreimport[22m | shotgun.png[39m[0m
+[  70% ] [90m[1mreimport[22m | shop.png[39m[0m
+[  74% ] [90m[1mreimport[22m | rocket.png[39m[0m
+[  77% ] [90m[1mreimport[22m | rifle.png[39m[0m
+[  81% ] [90m[1mreimport[22m | power.png[39m[0m
+[  85% ] [90m[1mreimport[22m | plasma.png[39m[0m
+[  88% ] [90m[1mreimport[22m | pistol.png[39m[0m
+[  92% ] [90m[1mreimport[22m | noads.png[39m[0m
+[  96% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (26 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m

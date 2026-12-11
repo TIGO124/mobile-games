@@ -1,0 +1,50 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+TEST start, Godot 4.5.1-stable (official), renderer gl_compatibility
+level 1 (tank): win after 28.9s, soldiers 47, kills 4, weapon Minigun, gates 3, crates broken 8, most bullets 127, aimed at tank true
+level 2 (heli): win after 31.0s, soldiers 53, kills 9, weapon Minigun, gates 3, crates broken 8, most bullets 128, aimed at tank true
+level 3 (super): win after 39.7s, soldiers 112, kills 22, weapon Plazma tüfeği, gates 4, crates broken 10, most bullets 127, aimed at tank true
+level 4 (ship): win after 40.5s, soldiers 102, kills 26, weapon Plazma tüfeği, gates 4, crates broken 9, most bullets 126, aimed at tank true
+level 5 (tank): win after 42.7s, soldiers 96, kills 29, weapon Plazma tüfeği, gates 4, crates broken 9, most bullets 73, aimed at tank true
+level 6 (heli): win after 42.7s, soldiers 94, kills 33, weapon Plazma tüfeği, gates 4, crates broken 7, most bullets 75, aimed at tank true
+level 7 (super): lose after 89.9s, soldiers 0, kills 43, weapon Tabanca, gates 4, crates broken 1, most bullets 24, aimed at tank true
+level 8 (ship): lose after 78.3s, soldiers 0, kills 41, weapon Tabanca, gates 4, crates broken 2, most bullets 25, aimed at tank true
+unit super: 331 of its rounds seen
+unit tank: 59 of its rounds seen
+unit heli: 223 of its rounds seen
+PERF step 0.31 ms, draw 0.72 ms with 97 soldiers, 117 enemies, 92 bullets
+weapon pistol: 25 damage in 2 s by 6 soldiers
+weapon smg: 66 damage in 2 s by 6 soldiers
+weapon shotgun: 52 damage in 2 s by 6 soldiers
+weapon rifle: 112 damage in 2 s by 6 soldiers
+weapon sniper: 281 damage in 2 s by 6 soldiers
+weapon minigun: 240 damage in 2 s by 6 soldiers
+weapon rocket: 390 damage in 2 s by 6 soldiers
+weapon plasma: 500 damage in 2 s by 6 soldiers
+level 1 (tank): win after 28.8s, soldiers 49, kills 5, weapon Minigun, gates 3, crates broken 8, most bullets 127, aimed at tank true
+campaign level 1: win on try 1 (army 0, rate 0, income 0, coins left 157)
+level 2 (heli): win after 30.4s, soldiers 57, kills 7, weapon Minigun, gates 3, crates broken 8, most bullets 128, aimed at tank true
+campaign level 2: win on try 1 (army 1, rate 2, income 1, coins left 237)
+level 3 (super): win after 39.5s, soldiers 120, kills 21, weapon Plazma tüfeği, gates 4, crates broken 12, most bullets 127, aimed at tank true
+campaign level 3: win on try 1 (army 2, rate 3, income 2, coins left 472)
+level 4 (ship): win after 39.7s, soldiers 124, kills 26, weapon Plazma tüfeği, gates 4, crates broken 10, most bullets 127, aimed at tank true
+campaign level 4: win on try 1 (army 4, rate 4, income 4, coins left 534)
+level 5 (tank): win after 41.6s, soldiers 124, kills 26, weapon Plazma tüfeği, gates 4, crates broken 12, most bullets 126, aimed at tank true
+campaign level 5: win on try 1 (army 5, rate 6, income 5, coins left 620)
+level 6 (heli): win after 41.5s, soldiers 136, kills 33, weapon Plazma tüfeği, gates 4, crates broken 11, most bullets 126, aimed at tank true
+campaign level 6: win on try 1 (army 6, rate 7, income 6, coins left 869)
+level 7 (super): win after 41.6s, soldiers 108, kills 30, weapon Plazma tüfeği, gates 4, crates broken 12, most bullets 74, aimed at tank true
+campaign level 7: win on try 1 (army 8, rate 8, income 7, coins left 856)
+level 8 (ship): win after 41.7s, soldiers 140, kills 39, weapon Plazma tüfeği, gates 4, crates broken 12, most bullets 75, aimed at tank true
+campaign level 8: win on try 1 (army 9, rate 9, income 8, coins left 1149)
+level 9 (tank): win after 41.7s, soldiers 120, kills 41, weapon Plazma tüfeği, gates 4, crates broken 9, most bullets 74, aimed at tank true
+campaign level 9: win on try 1 (army 10, rate 10, income 10, coins left 1134)
+level 10 (heli): win after 41.6s, soldiers 140, kills 49, weapon Plazma tüfeği, gates 4, crates broken 12, most bullets 76, aimed at tank true
+campaign level 10: win on try 1 (army 11, rate 12, income 11, coins left 1219)
+level 11 (super): win after 41.5s, soldiers 140, kills 51, weapon Plazma tüfeği, gates 4, crates broken 11, most bullets 75, aimed at tank true
+campaign level 11: win on try 1 (army 12, rate 13, income 12, coins left 1585)
+level 12 (ship): win after 41.8s, soldiers 140, kills 53, weapon Plazma tüfeği, gates 4, crates broken 12, most bullets 76, aimed at tank true
+campaign level 12: win on try 1 (army 14, rate 14, income 13, coins left 1662)
+TEST PASS
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2514)
