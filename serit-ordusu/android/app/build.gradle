@@ -1,0 +1,62 @@
+plugins {
+    id 'com.android.application'
+}
+
+// CI passes -PversionCode=<run number>; a local build is version 1.0.1
+def vCode = (project.findProperty('versionCode') ?: '1').toString().toInteger()
+def vName = (project.findProperty('versionName') ?: "1.0.${vCode}").toString()
+
+// The same key must sign every release, or Android refuses to install an update over the old app.
+// A keystore given by environment variables wins; otherwise the project's own key in ../keystore is used.
+def ksPath = System.getenv('SERIT_KEYSTORE') ?: rootProject.file('keystore/serit-ordusu.jks').path
+def ksPass = System.getenv('SERIT_KEYSTORE_PASSWORD') ?: 'seritordusu'
+def ksAlias = System.getenv('SERIT_KEY_ALIAS') ?: 'serit'
+def ksKeyPass = System.getenv('SERIT_KEY_PASSWORD') ?: ksPass
+
+android {
+    namespace 'com.tigo.seritordusu'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.tigo.seritordusu'
+        minSdk 24
+        targetSdk 35
+        versionCode vCode
+        versionName vName
+    }
+
+    signingConfigs {
+        shared {
+            storeFile file(ksPath)
+            storePassword ksPass
+            keyAlias ksAlias
+            keyPassword ksKeyPass
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.shared
+        }
+        debug {
+            signingConfig signingConfigs.shared
+        }
+    }
+
+    // the game itself lives in serit-ordusu/www and is packed into the APK as is
+    sourceSets {
+        main {
+            assets.srcDirs = ['../../www']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+}

@@ -1,0 +1,8 @@
+node_modules/
+serit-ordusu/tests/out/
+serit-ordusu/android/.gradle/
+serit-ordusu/android/build/
+serit-ordusu/android/app/build/
+serit-ordusu/android/local.properties
+.DS_Store
+Thumbs.db
