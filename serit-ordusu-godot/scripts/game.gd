@@ -35,8 +35,8 @@ const BOSS_KINDS := ["tank", "heli", "super", "ship"]
 const BOSS_NAME := {"tank": "Tank", "heli": "Helikopter", "super": "Süper asker", "ship": "Gemi"}
 const BOSS_SUB := {"tank": "Kırmızı halkadan kaç", "heli": "Roket halkalarından kaç", "super": "Mermi yağmurundan kaç", "ship": "Top atışlarından kaç"}
 const BOSS_WIN := {"tank": "Tank yok edildi!", "heli": "Helikopter düştü!", "super": "Süper asker yenildi!", "ship": "Gemi battı!"}
-const BOSS_HW := {"tank": 2.1, "heli": 2.3, "super": 1.4, "ship": 3.2}
-const BOSS_FRONT := {"tank": 2.6, "heli": 1.6, "super": 0.9, "ship": 8.2}
+const BOSS_HW := {"tank": 2.1, "heli": 2.3, "super": 1.7, "ship": 3.2}
+const BOSS_FRONT := {"tank": 2.6, "heli": 1.6, "super": 1.2, "ship": 8.2}
 const BOSS_HP := {"tank": 1.0, "heli": 0.85, "super": 0.75, "ship": 1.25}
 ## the bought units' rounds: minigun bullets, tank shells, rockets
 const ALLY_W := [{"c": 0xffd27a, "bs": 1.15, "pierce": false, "splash": false},
@@ -712,9 +712,8 @@ func _static_world() -> void:
 	road_mat.albedo_texture = ImageTexture.create_from_image(img)
 	road_mat.roughness = 0.9
 	water_mat = StandardMaterial3D.new()
-	water_mat.albedo_color = Color("#5aa7d9")
-	water_mat.roughness = 0.25
-	water_mat.metallic = 0.1
+	water_mat.albedo_color = Color("#3f8fcf")
+	water_mat.roughness = 0.85
 	var w = MeshB.new()
 	# snowy valley floor, long enough that the far end is lost in the haze
 	w.box(170.0, 0.2, WORLD + 120.0, 0xeef3f8, Vector3(0, -7.1, Z0 + 30.0 - (WORLD + 120.0) / 2.0))
@@ -1304,7 +1303,7 @@ func setup_level(n: int) -> void:
 	tank = make_boss(kind, tz)
 	tank.merge({"x": 0.0, "z": tz, "hp": bhp, "max": bhp, "alive": true, "fire_t": 2.5, "add_t": 4.0, "recoil": 0.0, "flash": 0.0, "shown": -1, "aim": 0.0, "dead_t": 0.0})
 	if kind == "heli":
-		tank["y"] = 5.2
+		tank["y"] = 4.0
 	(tank["lb"] as Label3D).text = str(int(bhp))
 	make_ally()
 	var start_n := 6 + int(S["army"]) * 2
@@ -2636,7 +2635,7 @@ func make_boss(kind: String, z: float) -> Dictionary:
 			g.add_child(root)
 			d.merge(_heli_model(root, mat, false))
 			d["root"] = root
-			lby = 2.8
+			lby = 2.1
 		"ship":
 			var root := Node3D.new()
 			root.scale = Vector3.ONE * 1.25
@@ -2648,12 +2647,12 @@ func make_boss(kind: String, z: float) -> Dictionary:
 			lby = 9.0
 		"super":
 			var root := Node3D.new()
-			root.scale = Vector3.ONE * 3.4
+			root.scale = Vector3.ONE * 4.3
 			root.rotation.y = PI
 			g.add_child(root)
 			d.merge(_giant_model(root, mat, false))
 			d["root"] = root
-			lby = 5.4
+			lby = 6.4
 	var lb := num_label(110, 0.013, Color(0.141, 0.188, 0.278, 0.92))
 	lb.position = Vector3(0, lby, 0)
 	g.add_child(lb)
@@ -2680,7 +2679,7 @@ func make_ally() -> void:
 			(d["tur"] as Node3D).rotation.y = 0.0
 		"heli":
 			var root := Node3D.new()
-			root.scale = Vector3.ONE * 0.95
+			root.scale = Vector3.ONE * 0.62
 			g.add_child(root)
 			d.merge(_heli_model(root, mat_body, true))
 		"super":
@@ -2700,11 +2699,16 @@ func ally_step(dt: float, live: bool) -> void:
 	var tz := sz
 	var ty := 0.0
 	if k == "tank":
-		tz = sz + blob_d() * 2.0 + 1.5
+		# rolls beside the squad, on the side with more road
+		var side := -1.0 if sx > -0.6 else 1.0
+		tx = sx + side * (blob_r * blob_ax + 1.4)
+		tz = sz + blob_d() * 0.9
+		lim = HALF - 1.15
 	elif k == "heli":
+		# flies a little ahead of the squad
 		tx = sx + sin(time * 0.8) * 0.8
-		tz = sz + blob_d() + 0.4
-		ty = 4.3 + sin(time * 2.2) * 0.15
+		tz = sz - 2.6
+		ty = 3.0 + sin(time * 2.2) * 0.15
 	else:
 		var side := 1.0 if sx < 1.2 else -1.0
 		tx = sx + side * (blob_r * blob_ax + 0.75)
@@ -2751,7 +2755,7 @@ func ally_step(dt: float, live: bool) -> void:
 		wi = W.size() + 2
 		dmg = 13.0 * m
 		ally["pod"] = 1 - int(ally["pod"])
-		x0 = ax + (1.0 if int(ally["pod"]) == 1 else -1.0) * 1.0
+		x0 = ax + (1.0 if int(ally["pod"]) == 1 else -1.0) * 0.65
 		y0 = float(ally["y"]) - 0.3
 		snd.play("rk", 0.2, 1.3)
 	var dir := 0.0
@@ -2857,7 +2861,7 @@ func boss_step(dt: float) -> void:
 			if tz_ + fr < sz - 13.0:
 				tank["z"] = tz_ + float(L["tspd"]) * 1.6 * dt
 			tank["x"] = sin(float(tank["boss_t"]) * 0.6) * 2.3
-			tank["y"] = 5.2 + sin(time * 1.9) * 0.3
+			tank["y"] = 4.0 + sin(time * 1.9) * 0.3
 			if float(tank["fire_t"]) <= 0.0 and ns > 0:
 				tank["fire_t"] = shot * 0.85
 				for q in range(2):
@@ -2997,7 +3001,7 @@ func boss_draw(dt: float) -> void:
 				(tank["hull"] as Node3D).position.y = absf(sin(time * 9.0)) * 0.03 if fighting else 0.0
 			"heli":
 				if not fighting:
-					tank["y"] = 5.2 + sin(time * 1.9) * 0.3
+					tank["y"] = 4.0 + sin(time * 1.9) * 0.3
 				(tank["rot"] as Node3D).rotation.y += dt * 24.0
 				(tank["trot"] as Node3D).rotation.x += dt * 30.0
 				(tank["root"] as Node3D).rotation = Vector3(0.12, PI + aim * 0.6, -cos(float(tank["boss_t"]) * 0.6) * 0.18)
@@ -3066,7 +3070,7 @@ func boss_hit_y() -> float:
 		"heli":
 			return float(tank["y"]) - 0.3
 		"super":
-			return 2.0
+			return 2.5
 		"ship":
 			return 1.4
 	return 1.1

@@ -62,9 +62,9 @@ func play_level(n: int, max_s: float, look: bool, run_shot: bool = true) -> Stri
 		t += 0.1
 		fired = maxi(fired, game.nu)
 		# every bullet flies straight ahead until the tank fight; then the shots go at the tank
-		var shotgun: bool = int(game.wpn["p"]) > 1
 		for i in range(game.nu):
-			if game.phase == "run" and not shotgun and absf(game.usl[i]) > 0.0001:
+			var spread_gun: bool = game.uc[i] < game.W.size() and int(game.W[game.uc[i]]["p"]) > 1
+			if game.phase == "run" and not spread_gun and absf(game.usl[i]) > 0.0001:
 				straight_ok = false
 			if game.phase == "boss" and absf(game.usl[i]) > 0.001:
 				aimed = true
@@ -100,6 +100,10 @@ func play_level(n: int, max_s: float, look: bool, run_shot: bool = true) -> Stri
 
 func _run() -> void:
 	print("TEST start, Godot ", Engine.get_version_info()["string"], ", renderer ", RenderingServer.get_current_rendering_method())
+	# start from a clean save: no units, no upgrades
+	game.S = {"level": 1, "coins": 0, "rate": 0, "army": 0, "inc": 0, "muted": false, "units": [], "unit": "", "quality": "auto"}
+	game.save()
+	game.to_menu()
 	if shots_dir != "":
 		get_viewport().size = Vector2i(450, 800)
 		for i in range(10):
@@ -149,8 +153,9 @@ func _run() -> void:
 		check(mine > 0, "shop: " + u + " never fired")
 	game._shop("heli")
 	check(game.S["unit"] == "", "shop: tapping the picked unit should put it away")
+	var c1: int = game.S["coins"]
 	game._shop("tank")
-	check(game.S["unit"] == "tank" and int(game.S["coins"]) == 5000 - 2800, "shop: picking an owned unit cost coins")
+	check(game.S["unit"] == "tank" and int(game.S["coins"]) == c1, "shop: picking an owned unit cost coins")
 	# the upgrade buttons spend coins and save
 	game.to_menu()
 	game.S["coins"] = 500
