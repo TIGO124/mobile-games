@@ -13,10 +13,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: serit-ordusu-release
-  cancel-in-progress: false
-
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -43,7 +39,6 @@ jobs:
           if-no-files-found: ignore
 
   apk:
-    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -66,6 +61,23 @@ jobs:
           mkdir -p ../../dist
           cp app/build/outputs/apk/release/app-release.apk ../../dist/serit-ordusu-1.0.$VERSION_CODE.apk
           ls -la ../../dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: dist/*.apk
+
+  release:
+    needs: [test, apk]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: serit-ordusu-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: dist
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
