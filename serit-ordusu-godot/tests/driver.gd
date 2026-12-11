@@ -138,6 +138,7 @@ func _run() -> void:
 	game.to_menu()
 	game.S["coins"] = 5000
 	for u in ["super", "tank", "heli"]:
+		game.to_menu()
 		var c0: int = game.S["coins"]
 		game._shop(u)
 		check(not (u in game.S["units"]) and int(game.S["coins"]) == c0, "shop: " + u + " was sold for coins")
