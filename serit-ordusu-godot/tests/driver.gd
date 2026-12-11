@@ -412,7 +412,7 @@ func gallery() -> void:
 		row.append(n)
 	for i in range(row.size()):
 		var n: Node3D = row[i]
-		n.position = Vector3((i % 3 - 1) * 0.95, 0, -(i / 3) * 1.6)
+		n.position = Vector3((i % 3 - 1) * 0.62, 0, -(i / 3) * 1.4)
 		n.rotation.y += PI
 		g.add_child(n)
 	cam.look_at_from_position(g.global_position + Vector3(0, 1.4, 4.6), g.global_position + Vector3(0, 0.55, -0.6), Vector3.UP)
@@ -423,14 +423,14 @@ func gallery() -> void:
 	var gold := Node3D.new()
 	g.add_child(gold)
 	game._giant_model(gold, mat, true)
-	gold.position = Vector3(-2.2, 0, 0)
-	gold.scale = Vector3.ONE * 2.0
+	gold.position = Vector3(-0.7, 0, 0)
+	gold.scale = Vector3.ONE * 1.3
 	var red := Node3D.new()
 	g.add_child(red)
 	game._giant_model(red, mat, false)
-	red.position = Vector3(2.2, 0, 0)
-	red.scale = Vector3.ONE * 2.0
-	cam.look_at_from_position(g.global_position + Vector3(0, 2.6, 7.5), g.global_position + Vector3(0, 1.2, 0), Vector3.UP)
+	red.position = Vector3(0.7, 0, 0)
+	red.scale = Vector3.ONE * 1.3
+	cam.look_at_from_position(g.global_position + Vector3(0, 1.5, 6.5), g.global_position + Vector3(0, 0.75, 0), Vector3.UP)
 	await shot("7b_modeller_devler")
 	gold.queue_free()
 	red.queue_free()
