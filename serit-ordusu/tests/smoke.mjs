@@ -39,7 +39,7 @@ async function run(name, withApp) {
   await page.waitForFunction(() => window.__so && window.__so.st && window.__so.st.mode === 'menu', null, { timeout: 30000 });
   const startOff = await page.$eval('#bStart', b => b.disabled);
   if (startOff) problems.push(`${name}: Oyna button is disabled (Three.js did not load?)`);
-  const fontsOk = await page.evaluate(() => document.fonts.check('40px "Lilita One"') && document.fonts.check('800 16px Nunito'));
+  const fontsOk = await page.evaluate(() => document.fonts.check('40px "Serit Display"') && document.fonts.check('800 16px Nunito'));
   if (!fontsOk) problems.push(`${name}: bundled fonts did not load`);
   await sleep(2500);
   await page.screenshot({ path: path.join(out, `${name}-menu.png`) });

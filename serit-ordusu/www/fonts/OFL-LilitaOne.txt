@@ -91,3 +91,9 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+----
+Modified Version note: serit-display-400.woff2 is a Modified Version of Lilita One
+(latin subset). The letters Ş ş Ğ ğ İ and a breve accent were added for Turkish.
+As the Reserved Font Name "Lilita One" may not be used for a Modified Version,
+it is named "Serit Display". It stays under the SIL Open Font License 1.1 above.
